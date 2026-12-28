@@ -1,7 +1,8 @@
 namespace LinkBraid.Core.MainConnection;
 
 /// <summary>A ticked line that could be the main connection.</summary>
-public sealed record MainCandidate(Guid Id, bool IsUsable, double? PingMs);
+/// <param name="IsChecking">Just connected or the app just started, so nobody knows yet whether it works.</param>
+public sealed record MainCandidate(Guid Id, bool IsUsable, double? PingMs, bool IsChecking = false);
 
 public enum MainChange { None, Started, Chosen, BetterPing, Dropped, CameBack }
 
@@ -48,6 +49,10 @@ public sealed class MainConnectionRules
         var isStart = _lastChoice is null;
         _lastChoice = choice;
         if (WaitingFor is { } waiting && !isTicked(waiting)) StopWaiting();
+
+        // At start the right line may answer a moment later than another one. A check ends within seconds, so wait for it.
+        var starting = choice.Mode == MainMode.ByName ? choice.Line : windowsDefault;
+        if (Current is null && !isNewChoice && lines.Any(l => l.Id == starting && l.IsChecking)) return default;
 
         if (isNewChoice || Current is not { } current || !isTicked(current))
         {

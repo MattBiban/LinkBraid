@@ -95,6 +95,19 @@ public sealed class WindowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Starting_the_app_does_not_ask_to_switch_while_the_chosen_line_is_still_being_checked()
+    {
+        TickBoth();
+        _settings.Update(s => s with { Main = MainChoice.Always(Sample.Id(1)) });
+        var engine = new Engine(_settings, new SystemProxySwitch(_windows, new RestoreFile(Path.Combine(_folder, "other.json"))), new FakeMainSwitch());
+        engine.Update(TimeSpan.Zero, [Line(1, usable: false) with { State = LineState.Checking }, Line(2)]);
+        engine.Update(TimeSpan.FromSeconds(1), [Line(1), Line(2)]);
+        Assert.DoesNotContain(engine.State.Notices, n => n.Action is NoticeAction.AllowSwitching or NoticeAction.SwitchBack);
+        Assert.Equal(Sample.Id(1), engine.KeptClear ?? engine.State.MainLine);
+        await engine.StopAsync();
+    }
+
+    [Fact]
     public void Set_as_main_warns_about_a_running_game_then_ticks_and_switches()
     {
         _window.Cards[1].SetAsMainCommand.Execute(null);

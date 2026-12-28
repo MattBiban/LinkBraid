@@ -1,5 +1,6 @@
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Combining;
+using LinkBraid.Core.Health;
 using LinkBraid.Core.MainConnection;
 using LinkBraid.Core.Restoring;
 
@@ -59,7 +60,7 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
             _now = now;
             _lines = lines = [.. lines.Select(l => l with { IsTicked = current.Ticked.Contains(l.Id) })];
 
-            var candidates = lines.Where(l => l.IsTicked).Select(l => new MainCandidate(l.Id, l.IsUsable, l.PingMs)).ToList();
+            var candidates = lines.Where(l => l.IsTicked).Select(l => new MainCandidate(l.Id, l.IsUsable, l.PingMs, l.State == LineState.Checking)).ToList();
             var decision = _rules.Update(now, candidates, current.Ticked.Contains, current.Main, _isGaming, WindowsLine(lines, null)?.Id);
             if (decision.Change != MainChange.None && _isGaming) Watch(null);
 

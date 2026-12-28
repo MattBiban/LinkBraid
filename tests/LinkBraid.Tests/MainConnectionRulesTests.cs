@@ -39,6 +39,32 @@ public class MainConnectionRulesTests
         Assert.Empty(_changes);
     }
 
+    [Theory]
+    [InlineData(false)] // Auto starts with the line Windows uses
+    [InlineData(true)] // chosen by name
+    public void At_start_it_waits_for_the_right_line_instead_of_taking_the_first_one_that_answers(bool byName)
+    {
+        _choice = byName ? MainChoice.Always(Sample.Id(1)) : MainChoice.LowestPing;
+        Set(2, 9);
+        _lines[1] = new(Sample.Id(1), false, null, IsChecking: true);
+        _ticked.Add(Sample.Id(1));
+        Run(2);
+        Assert.Equal(0, Main);
+        Set(1, 12);
+        Run(1);
+        Assert.Equal([(2, MainChange.Started, 1)], _changes);
+    }
+
+    [Fact]
+    public void At_start_it_does_not_wait_for_a_line_without_internet()
+    {
+        _choice = MainChoice.Always(Sample.Id(1));
+        Set(2, 9);
+        Set(1, 12, usable: false);
+        Run(1);
+        Assert.Equal(2, Main);
+    }
+
     [Fact]
     public void It_starts_with_the_line_Windows_already_uses_so_nothing_changes_needlessly()
     {
