@@ -42,8 +42,8 @@ Name: "{autoprograms}\{#Name}"; Filename: "{app}\LinkBraid.exe"
 
 [Run]
 Filename: "{app}\LinkBraid.exe"; Description: "Open {#Name}"; Flags: nowait postinstall skipifsilent
-; A silent update opens it again, only if it was open before.
-Filename: "{app}\LinkBraid.exe"; Parameters: "--tray"; Flags: nowait skipifnotsilent; Check: WasOpen
+; A silent update opens it again, only if it was open before. In the tray, unless LinkBraid itself started the update from its window.
+Filename: "{app}\LinkBraid.exe"; Parameters: "{code:Reopened}"; Flags: nowait skipifnotsilent; Check: WasOpen
 
 [UninstallRun]
 ; After a crash the proxy setting could still point at LinkBraid. Without LinkBraid, nothing would ever put it back.
@@ -71,6 +71,11 @@ function CloseHandle(Handle: THandle): BOOL; external 'CloseHandle@kernel32.dll 
 function WasOpen: Boolean;
 begin
   Result := Open;
+end;
+
+function Reopened(Param: String): String;
+begin
+  if ExpandConstant('{param:WINDOW|0}') = '1' then Result := '' else Result := '--tray';
 end;
 
 { LinkBraid holds this name from its start until it has put the Windows settings back. }

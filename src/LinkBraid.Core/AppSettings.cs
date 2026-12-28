@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace LinkBraid.Core;
 
+/// <summary>Dark or light, or whichever of the two Windows uses.</summary>
+public enum Look { LikeWindows, Dark, Light }
+
 /// <summary>Everything the app remembers between runs.</summary>
 public sealed record AppSettings
 {
@@ -17,6 +20,8 @@ public sealed record AppSettings
     public ImmutableList<string> KeepOnOneLine { get; init => field = value ?? []; } = [];
     public MainChoice Main { get; init => field = value ?? MainChoice.LowestPing; } = MainChoice.LowestPing;
     public GraphChoices Graph { get; init => field = value ?? new(); } = new();
+    public Look Look { get; init; }
+    public bool LookForUpdates { get; init; } = true;
 }
 
 /// <summary>Keeps the settings in memory and saves every change. A file that cannot be read starts fresh.</summary>

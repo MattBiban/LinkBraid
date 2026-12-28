@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LinkBraid.Core;
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
+using LinkBraid.Core.Updating;
 
 namespace LinkBraid.App;
 
@@ -25,6 +26,20 @@ public sealed partial class MainViewModel(SettingsStore settings, Func<string, b
 
     /// <summary>Connects a WiFi adapter. Set by the app.</summary>
     public Action? ConnectWiFi { get; init; }
+
+    /// <summary>Adds a message when a newer version is out. Set by the app.</summary>
+    public UpdatesViewModel? Updates
+    {
+        get;
+        init
+        {
+            field = value;
+            value?.Changed += () => ShowMessages(_state.Notices);
+        }
+    }
+
+    /// <summary>For example "v1.2.0".</summary>
+    public string Version { get; } = $"v{Updater.ThisVersion}";
 
     [ObservableProperty] public partial string OthersHeader { get; set; } = "Other adapters";
     [ObservableProperty] public partial string TotalDown { get; set; } = "0";
@@ -191,8 +206,9 @@ public sealed partial class MainViewModel(SettingsStore settings, Func<string, b
 
     private const string NotConnected = " (not connected)";
 
-    private void ShowMessages(IReadOnlyList<Notice> notices)
+    private void ShowMessages(IReadOnlyList<Notice> current)
     {
+        List<Notice> notices = Updates?.Notice is { } update ? [.. current, update] : [.. current];
         _dismissed.IntersectWith(notices.Select(n => n.Key));
         var wanted = notices.Where(n => !_dismissed.Contains(n.Key)).ToList();
         foreach (var old in Messages.Where(m => !wanted.Any(n => n.Key == m.Key && n.Text == m.Text)).ToList()) Messages.Remove(old);
@@ -211,6 +227,7 @@ public sealed partial class MainViewModel(SettingsStore settings, Func<string, b
             NoticeAction.AllowSwitching => ("Allow", () => _ = engine?.AllowSwitchingAsync()),
             NoticeAction.SwitchBack => ("Switch back", () => engine?.SwitchBack()),
             NoticeAction.ConnectWiFi => ("Connect WiFi", ConnectWiFi),
+            NoticeAction.Update => (Updates!.ActionText, () => Updates.ActCommand.Execute(null)),
             _ => ((string?)null, (Action?)null),
         };
         return new MessageViewModel(

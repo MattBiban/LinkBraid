@@ -2,11 +2,13 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Windows;
+using System.Windows.Threading;
 using LinkBraid.Core;
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
 using LinkBraid.Core.MainConnection;
 using LinkBraid.Core.Restoring;
+using LinkBraid.Core.Updating;
 
 namespace LinkBraid.App;
 
@@ -25,6 +27,8 @@ public partial class App : Application
     private MainViewModel _view = null!;
     private MainWindow _window = null!;
     private TrayIcon? _tray;
+    private UpdatesViewModel _updates = null!;
+    private string? _updateToldInTray;
     private bool _isQuitting;
 
     /// <param name="showRequested">Set by a second start of the app. Null for sample data, which never touches Windows.</param>
@@ -46,11 +50,12 @@ public partial class App : Application
 
         var folder = IsSample ? Path.Combine(Path.GetTempPath(), "LinkBraid sample") : SettingsStore.DefaultFolder;
         _settings = new SettingsStore(Path.Combine(folder, "settings.json"));
+        ThemeColours.Use(_settings.Current.Look);
         var restore = new RestoreFile(IsSample ? Path.Combine(folder, "restore.json") : Program.RestorePath);
         var sample = IsSample ? new SampleLines(_args is [_, var number] && int.TryParse(number, out var count) ? count : 3) : null;
         _systemProxy = new SystemProxySwitch(sample is null ? new WindowsProxy() : new PretendProxy(), restore);
         CreateEngine(sample, restore);
-        CreateWindow();
+        CreateWindow(folder);
 
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _systemProxy.TurnOff();
         SessionEnding += (_, _) => StopEngine();
@@ -99,12 +104,17 @@ public partial class App : Application
         _ = Task.Run(() => monitor.RunAsync(_stopping.Token));
     }
 
-    private void CreateWindow()
+    private void CreateWindow(string folder)
     {
         _window = new MainWindow();
-        _view = new MainViewModel(_settings, _window.Confirm, _engine) { ConnectWiFi = ConnectWiFi };
+        _updates = new UpdatesViewModel(new Updater(Path.Combine(folder, "update")), _settings)
+        {
+            Disturbs = () => _engine.State is { IsCombining: true } or { IsGaming: true },
+            Confirm = _window.Confirm,
+        };
+        _view = new MainViewModel(_settings, _window.Confirm, _engine) { ConnectWiFi = ConnectWiFi, Updates = _updates };
         _window.DataContext = _view;
-        _window.OpenSettings = () => new SettingsWindow { Owner = _window, DataContext = new SettingsViewModel(_settings, UsePingTargetAsync) }.ShowDialog();
+        _window.OpenSettings = () => new SettingsWindow { Owner = _window, DataContext = new SettingsViewModel(_settings, UsePingTargetAsync) { UseLook = ThemeColours.Use, Updates = _updates } }.ShowDialog();
         _window.Closing += (_, e) =>
         {
             if (_isQuitting) return;
@@ -113,13 +123,32 @@ public partial class App : Application
             if (IsSample) Dispatcher.BeginInvoke(Quit);
             else _window.Hide();
         };
-        if (!IsSample) _tray = new TrayIcon(_view, ShowWindow, Quit);
+        if (!IsSample)
+        {
+            _tray = new TrayIcon(_view, ShowWindow, Quit);
+            LookForUpdates();
+        }
+
         // Not InvokeAsync: that would hide an error in a task nobody looks at, and the window would silently stop updating.
         _engine.Changed += state => Dispatcher.BeginInvoke(() =>
         {
             _view.Show(state);
             TellInTray(state);
         });
+    }
+
+    private void LookForUpdates()
+    {
+        _updates.Changed += () =>
+        {
+            if (_window.IsVisible || _updates.Notice is not { Action: NoticeAction.Update } update || _updateToldInTray == update.Key) return;
+            _updateToldInTray = update.Key;
+            _tray?.Tell($"{update.Text} Open LinkBraid to update.");
+        };
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        timer.Tick += (_, _) => _ = _updates.TickAsync(clock.Elapsed);
+        timer.Start();
     }
 
     private void ShowWindow()

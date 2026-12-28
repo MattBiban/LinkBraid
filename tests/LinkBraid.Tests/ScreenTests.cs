@@ -5,6 +5,7 @@ using LinkBraid.App;
 using LinkBraid.Core;
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
+using LinkBraid.Core.Updating;
 
 namespace LinkBraid.Tests;
 
@@ -67,7 +68,7 @@ public class ScreenTests
         };
 
         Show(new MainWindow { DataContext = view }, () => view.Show(state));
-        Show(new SettingsWindow { DataContext = new SettingsViewModel(settings, _ => Task.FromResult("A problem")) }, () => { });
+        Show(new SettingsWindow { DataContext = new SettingsViewModel(settings, _ => Task.FromResult("A problem")) { Updates = new(new Updater(Path.GetTempPath()), settings) } }, () => { });
     }
 
     private static void Show(Window window, Action fill)

@@ -37,7 +37,13 @@ A small, free and open-source Windows app that shares your traffic across Ethern
 
 The setup is about 3 MB and needs no administrator rights. If your PC doesn't have .NET 10 yet, it downloads that from Microsoft (76 MB) into LinkBraid's own folder.
 
-**Updates:** LinkBraid doesn't look for new versions by itself. Run the newer setup when there is one, and your settings stay. To hear about it, choose **Watch > Custom > Releases** at the top of this page.
+### Updates
+
+Shortly after every start and then once a day, LinkBraid asks GitHub whether there is a newer version. If there is, a message with **Update now** appears at the top of the window. LinkBraid then downloads the new version, checks its SHA-256, installs it and opens again. Your settings stay, but Combine and Gaming mode are off afterwards.
+
+Nothing about you or your PC is sent, see [Privacy](docs/PRIVACY.md). Under **Settings** you can see which version you have, look for a new one at once, or keep LinkBraid from looking by itself.
+
+Version 1.1.0 can't do this yet. If you have it, run the new setup once.
 
 ## How to use it
 
@@ -45,6 +51,8 @@ The setup is about 3 MB and needs no administrator rights. If your PC doesn't ha
 2. Press **Combine**.
 3. Under **Main connection**, choose which line games and calls use, or let LinkBraid pick by ping.
 4. Before a game, switch on **Gaming mode**.
+
+Under **Settings** you can choose a dark or light look, or let it follow Windows.
 
 Closing the window keeps LinkBraid running next to the clock. **Quit** is in that icon's menu, and puts your Windows settings back.
 
@@ -83,7 +91,7 @@ LinkBraid changes two Windows settings, and only when you ask it to:
 
 The old values are saved before every change. They come back when you turn the feature off or quit, and also after a crash, a force-close or a restart. If something ever looks wrong, [put them back by hand](#fixing-problems).
 
-There are no drivers, no packet capture and no virtual adapters. The sites you visit are never saved. LinkBraid itself only sends ping checks and looks up your public IP address. [Privacy](docs/PRIVACY.md) lists every connection it makes.
+There are no drivers, no packet capture and no virtual adapters. The sites you visit are never saved. LinkBraid itself only sends ping checks, looks up your public IP address and asks GitHub for a newer version. [Privacy](docs/PRIVACY.md) lists every connection it makes.
 
 ## Fixing problems
 
@@ -129,8 +137,6 @@ dotnet run --project src/LinkBraid.App
 | `src/LinkBraid.App` | The WPF window, tray icon and settings |
 | `tests/LinkBraid.Tests` | xUnit tests |
 | `installer`, `tools` | The setup, and the script that checks it |
-
-The full design and its rules are in [PROMPT.md](PROMPT.md), and what has been tested is in [PROGRESS.md](PROGRESS.md).
 
 Bug reports and pull requests are welcome. Please say which Windows version and which connections you use, and run the tests before you send a change. [CLAUDE.md](CLAUDE.md) has the rules the code follows. The most important one: never leave the PC without internet.
 

@@ -64,6 +64,8 @@ Confirm-That 'closes without an error' ($sample.WaitForExit(20000) -and $sample.
 Start-Process $exe '--tray'; $null = Wait-Until { Test-Ready }; $before = (Get-App)[0].Id
 Confirm-That 'updates while it runs' ((Start-Setup) -eq 0)
 Confirm-That 'is open again after that' ((Wait-Until { Test-Ready }) -and (Get-App).Count -eq 1 -and (Get-App)[0].Id -ne $before)
+Confirm-That 'and still in the tray' ((Get-CimInstance Win32_Process -Filter "ProcessId=$((Get-App)[0].Id)").CommandLine -like '*--tray*')
+Confirm-That 'an update from the window brings the window back' ((Start-Setup '/WINDOW=1') -eq 0 -and (Wait-Until { (Get-App).Count -and (Get-App)[0].MainWindowTitle -eq 'LinkBraid' }))
 
 Confirm-That 'uninstalls while it runs' ((Start-Quietly "$app\unins000.exe") -eq 0 -and (Wait-Until { -not (Test-Path -LiteralPath $app) }) -and (Get-App).Count -eq 0)
 Confirm-That 'leaves nothing in the Start menu, the list of apps or the start of Windows' (-not (Test-Path -LiteralPath $link) -and -not (Test-Path $entry) -and $null -eq (Get-ItemProperty $run).LinkBraid)

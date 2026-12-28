@@ -3,7 +3,7 @@
 name: Build
 on:
   push:
-    branches: [main]
+    branches: [main, updates]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -43,6 +43,30 @@ jobs:
           name: setup
           path: dist/LinkBraid-Setup.exe
           if-no-files-found: error
+  real:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - shell: powershell
+        run: |
+          ./tools/build-installer.ps1
+          $app = "$env:LOCALAPPDATA\Programs\LinkBraid"; $exe = "$app\LinkBraid.exe"
+          function V { (Get-Item -LiteralPath $exe).VersionInfo.FileVersion }
+          $p = Start-Process dist\LinkBraid-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -PassThru; $null = $p.WaitForExit(90000); "installed $(V)"
+          dotnet publish src/LinkBraid.App -c Release -r win-x64 --self-contained false -p:PublishDir=..\..\dist\old\ -p:Version=1.0.5 -v quiet
+          Copy-Item dist\old\LinkBraid.exe $exe -Force; "made old: $(V)"
+          Start-Process $exe; Start-Sleep 5; $first = (Get-Process LinkBraid)[0].Id
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $A = [Windows.Automation.AutomationElement]; $named = New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Update now')
+          $button = $null; for ($i = 0; $i -lt 60 -and -not $button; $i++) { Start-Sleep 1; $h = (Get-Process -Id $first).MainWindowHandle; if ($h -ne 0) { $button = $A::FromHandle($h).FindFirst('Descendants', $named) } }
+          "offered by itself after about $($i + 5) s: $([bool]$button)"
+          if (-not $button) { throw 'No update was offered.' }
+          $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 1; $now = @(Get-Process LinkBraid -ErrorAction SilentlyContinue); if ((V) -ne '1.0.5.0' -and $now.Count -eq 1 -and $now[0].Id -ne $first) { break } }
+          "after $i s: version $(V), running $($now.Count), a new process $($now.Count -and $now[0].Id -ne $first)"
+          Get-ChildItem "$env:LOCALAPPDATA\LinkBraid\update" -ErrorAction SilentlyContinue | Format-Table Name, Length
+          if ((V) -ne '1.1.0.0' -or $now.Count -ne 1) { throw 'The update did not work.' }
   draft:
     if: github.ref_type == 'tag'
     needs: [test, setup]

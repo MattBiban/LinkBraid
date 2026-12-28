@@ -28,7 +28,7 @@ public partial class MainWindow : Window
     internal Action? OpenSettings { get; set; }
 
     internal bool Confirm(string question) =>
-        MessageBox.Show(this, question, "LinkBraid", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        MessageBox.Show(OwnedWindows.Cast<Window>().LastOrDefault(w => w.IsVisible) ?? this, question, "LinkBraid", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 
     private void SettingsClicked(object sender, RoutedEventArgs e) => OpenSettings?.Invoke();
 

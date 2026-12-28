@@ -2,14 +2,16 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:LinkBraid.App"
+        xmlns:core="clr-namespace:LinkBraid.Core;assembly=LinkBraid.Core"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance local:SettingsViewModel}"
-        Title="LinkBraid settings" Icon="/LinkBraid;component/Assets/LinkBraid.ico" Width="500" Height="600" MinWidth="320" MinHeight="280"
+        Title="LinkBraid settings" Icon="/LinkBraid;component/Assets/LinkBraid.ico" Width="500" Height="760" MinWidth="320" MinHeight="280"
         Background="{DynamicResource Ground}" Foreground="{DynamicResource Ink}" FontFamily="{StaticResource TextFont}" FontSize="14"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner" UseLayoutRounding="True">
     <Window.Resources>
         <local:HiddenIfEmptyConverter x:Key="HiddenIfEmpty" />
+        <local:EqualsConverter x:Key="Is" />
         <Style x:Key="Help" TargetType="TextBlock" BasedOn="{StaticResource Quiet}">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -26,6 +28,36 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="20,12,20,0">
+                <Border Style="{StaticResource Group}">
+                    <StackPanel>
+                        <TextBlock Text="Look" Style="{StaticResource Heading}" Margin="0,0,0,10" />
+                        <Border Style="{StaticResource Choices}" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal" AutomationProperties.Name="Look">
+                                <RadioButton Style="{StaticResource Choice}" Content="Same as Windows" IsChecked="{Binding Look, Converter={StaticResource Is}, ConverterParameter={x:Static core:Look.LikeWindows}}" />
+                                <RadioButton Style="{StaticResource Choice}" Content="Dark" IsChecked="{Binding Look, Converter={StaticResource Is}, ConverterParameter={x:Static core:Look.Dark}}" />
+                                <RadioButton Style="{StaticResource Choice}" Content="Light" IsChecked="{Binding Look, Converter={StaticResource Is}, ConverterParameter={x:Static core:Look.Light}}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Group}" DataContext="{Binding Updates}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Version, Mode=OneWay}" Style="{StaticResource Heading}" />
+                        <TextBlock Text="{Binding Status, Mode=OneWay}" Style="{StaticResource Help}" AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding Status, Mode=OneWay, Converter={StaticResource HiddenIfEmpty}}" />
+                        <Button Content="{Binding ActionText, Mode=OneWay}" Command="{Binding ActCommand}" HorizontalAlignment="Left" Margin="0,10,0,14" />
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding LooksByItself}" VerticalAlignment="Top" Margin="16,-6,0,0"
+                                      AutomationProperties.Name="Look for updates once a day" />
+                            <StackPanel>
+                                <TextBlock Text="Look for updates once a day" Style="{StaticResource Heading}" TextWrapping="Wrap" />
+                                <TextBlock Text="Asks GitHub for the newest version. Nothing is installed until you say so." Style="{StaticResource Help}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource Group}">
                     <StackPanel>
                         <TextBlock Text="Ping target" Style="{StaticResource Heading}" />

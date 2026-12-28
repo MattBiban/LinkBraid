@@ -7,6 +7,14 @@ namespace LinkBraid.App;
 /// <param name="usePingTarget">Tries a new ping target. Returns what is wrong with it, or nothing when it is in use now.</param>
 public sealed partial class SettingsViewModel(SettingsStore settings, Func<string, Task<string>> usePingTarget) : ObservableObject
 {
+    /// <summary>The version and its updates. Null hides them.</summary>
+    public UpdatesViewModel? Updates { get; init; }
+
+    /// <summary>Switches the open windows at once. Set by the app.</summary>
+    internal Action<Look>? UseLook { get; init; }
+
+    [ObservableProperty] public partial Look Look { get; set; } = settings.Current.Look;
+
     /// <summary>An address or a name, such as a game server.</summary>
     [ObservableProperty] public partial string PingTarget { get; set; } = settings.Current.PingTarget;
 
@@ -23,6 +31,12 @@ public sealed partial class SettingsViewModel(SettingsStore settings, Func<strin
     internal Task Checking { get; private set; } = Task.CompletedTask;
 
     partial void OnPingTargetChanged(string value) => Checking = CheckAsync(value.Trim());
+
+    partial void OnLookChanged(Look value)
+    {
+        settings.Update(s => s with { Look = value });
+        UseLook?.Invoke(value);
+    }
 
     partial void OnKeepSitesTogetherChanged(bool value) => settings.Update(s => s with { KeepSitesTogether = value });
 

@@ -1,6 +1,6 @@
 namespace LinkBraid.Core;
 
-public enum NoticeAction { None, AllowSwitching, SwitchBack, ConnectWiFi }
+public enum NoticeAction { None, AllowSwitching, SwitchBack, ConnectWiFi, Update }
 
 public enum NoticeKind { Info, Warning }
 

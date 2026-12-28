@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using LinkBraid.Core.Updating;
 
 namespace LinkBraid.App;
 
@@ -26,7 +27,7 @@ internal sealed class TrayIcon : IDisposable
             (_gaming.Checked, _gaming.Enabled) = (view.IsGaming, view.CanGame);
         };
 
-        _icon = new NotifyIcon { Icon = LoadIcon(), Text = "LinkBraid", ContextMenuStrip = menu, Visible = true };
+        _icon = new NotifyIcon { Icon = LoadIcon(), Text = $"LinkBraid {Updater.ThisVersion}", ContextMenuStrip = menu, Visible = true };
         _icon.MouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left) open();
