@@ -107,6 +107,37 @@ public sealed class WindowTests : IAsyncLifetime
         await engine.StopAsync();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task When_the_main_line_comes_back_and_Windows_already_uses_it_there_is_nothing_to_ask(bool byName)
+    {
+        TickBoth();
+        _settings.Update(s => s with { Main = byName ? MainChoice.Always(Sample.Id(1)) : MainChoice.LowestPing });
+        var engine = new Engine(_settings, new SystemProxySwitch(_windows, new RestoreFile(Path.Combine(_folder, "other.json"))), new FakeMainSwitch());
+        var asked = new List<string>();
+        engine.Changed += state => asked.AddRange(state.Notices.Where(n => n.Action is NoticeAction.AllowSwitching).Select(n => n.Text));
+        var pulled = Line(1) with { State = LineState.Offline, IsUsable = false, Adapter = Line(1).Adapter with { State = AdapterState.Disconnected } };
+        engine.Update(TimeSpan.Zero, [Line(1), Line(2)]);
+        engine.Update(TimeSpan.FromSeconds(1), [pulled, Line(2)]);
+        for (var second = 2; second < 40; second++) engine.Update(TimeSpan.FromSeconds(second), [Line(1), Line(2)]);
+        Assert.Empty(asked);
+        Assert.Equal(Sample.Id(1), engine.State.MainLine);
+        await engine.StopAsync();
+    }
+
+    [Fact]
+    public async Task A_main_line_that_comes_back_without_internet_is_worth_a_question()
+    {
+        TickBoth();
+        _settings.Update(s => s with { Main = MainChoice.Always(Sample.Id(1)) });
+        var engine = new Engine(_settings, new SystemProxySwitch(_windows, new RestoreFile(Path.Combine(_folder, "other.json"))), new FakeMainSwitch());
+        engine.Update(TimeSpan.Zero, [Line(1), Line(2)]);
+        engine.Update(TimeSpan.FromSeconds(1), [Line(1, usable: false), Line(2)]);
+        Assert.Contains(engine.State.Notices, n => n.Action is NoticeAction.AllowSwitching);
+        await engine.StopAsync();
+    }
+
     [Fact]
     public void Set_as_main_warns_about_a_running_game_then_ticks_and_switches()
     {

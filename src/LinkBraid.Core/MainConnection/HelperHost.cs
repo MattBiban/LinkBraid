@@ -21,7 +21,8 @@ public static class HelperHost
         if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var owner) || owner != appProcess) return;
 
         using var reader = new StreamReader(pipe, leaveOpen: true);
-        await using var writer = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
+        // Not disposed: that would flush once more and fail when the app is already gone. AutoFlush has sent everything.
+        var writer = new StreamWriter(pipe, leaveOpen: true) { AutoFlush = true };
         try
         {
             while (await reader.ReadLineAsync() is { } command) await writer.WriteLineAsync(Execute(command, switcher));

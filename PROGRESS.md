@@ -1,6 +1,6 @@
 # LinkBraid progress
 
-**Now:** Version 1.0 is built: `publish\LinkBraid.exe`. What is left needs your hands (see *Needs you*).
+**Now:** 1.0.2 is built: `publish\LinkBraid.exe`. It no longer asks a needless question when the main line comes back. What is left needs your hands (see *Needs you*).
 
 Legend: [x] done and checked, [ ] not done yet
 
@@ -22,6 +22,7 @@ Legend: [x] done and checked, [ ] not done yet
 - [x] System proxy on and off
 - [x] Restore on quit, kill, restart of the app and the Windows shutdown message (the PC itself was not shut down)
 - [x] Real browsing test: WiFi dropped mid-browse, all 16 page loads worked
+- [x] Real cable test: cable pulled, pages loaded over WiFi 21 s later (the exact switching time was not measured). Plugged back in: card back in 0.8 s, 127 of 127 pages loaded
 
 ## Phase 4: Main connection and Gaming mode
 - [x] Main connection rules
@@ -39,5 +40,4 @@ Legend: [x] done and checked, [ ] not done yet
 Build it again with `dotnet publish src/LinkBraid.App -c Release -o publish`.
 
 ## Needs you
-- **Pull the network cable once** while Combine is on. I can only drop WiFi from here.
 - **Try a phone or USB adapter** as a third connection. That has only been tested with pretend lines.

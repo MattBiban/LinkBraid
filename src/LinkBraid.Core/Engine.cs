@@ -195,7 +195,7 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
         if (_lines.FirstOrDefault(l => l.Id == wanted) is not { Adapter.CanHaveInternet: true } || WindowsLine(_lines, wanted)?.Id == wanted) return;
         if (!mainSwitch.IsRunning)
         {
-            _needsPermission = true;
+            _needsPermission = !IsBackByItself();
             return;
         }
 
@@ -203,6 +203,13 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
         _asked = (wanted, _now);
         _ = mainSwitch.SetMainAsync(wanted);
     }
+
+    /// <summary>
+    /// The main line came back and Windows already uses it again. Asking to leave it now, only to return within half a minute, would help nobody.
+    /// In Gaming mode the game may be on the other line, so there the question stays.
+    /// </summary>
+    private bool IsBackByItself() =>
+        !_isGaming && WindowsLine(_lines, null) is { State: LineState.Online or LineState.Checking } line && line.Id == _rules.WaitingFor;
 
     private void TrackDrops(AppSettings current)
     {

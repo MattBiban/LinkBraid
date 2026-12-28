@@ -11,7 +11,7 @@
     <!-- "dotnet publish" makes one small exe that uses the .NET 10 already on the PC. -->
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>LinkBraid</Product>
     <ApplicationIcon>Assets\LinkBraid.ico</ApplicationIcon>
     <!-- WPF0001: ThemeMode (light and dark) is still marked experimental. -->

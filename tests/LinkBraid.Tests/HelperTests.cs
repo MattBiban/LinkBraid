@@ -57,12 +57,15 @@ public sealed class HelperTests : IDisposable
     [Fact]
     public async Task If_the_app_disappears_the_helper_restores_and_ends()
     {
-        var client = Client();
-        await client.StartAsync();
-        await client.SetMainAsync(Sample.Id(2));
-        client.Abandon();
-        await _helper.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal((true, 45u), _windows.Values[2]);
+        for (var i = 0; i < 40; i++) // the pipe can break at different moments
+        {
+            var client = Client();
+            await client.StartAsync();
+            await client.SetMainAsync(Sample.Id(2));
+            client.Abandon();
+            await _helper.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal((true, 45u), _windows.Values[2]);
+        }
     }
 
     [Fact]

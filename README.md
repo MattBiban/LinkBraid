@@ -91,7 +91,7 @@ There are no drivers, no packet capture and no virtual adapters. The sites you v
 - IPv4 only.
 - Programs that ignore the Windows proxy setting are not combined. They use the main line.
 - Some networks give every line the same internet connection. LinkBraid warns you, because combining those adds no speed.
-- Not tested yet: unplugging a network cable while Combine is on, and a real phone or USB adapter as a third line.
+- Not tested yet: a real phone or USB adapter as a third line.
 
 ## For developers
 
