@@ -1,3 +1,4 @@
+using System.Net;
 using LinkBraid.Core;
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
@@ -11,6 +12,7 @@ public sealed class EngineTests : IAsyncLifetime
     private readonly string _folder = Directory.CreateTempSubdirectory("LinkBraid ").FullName;
     private readonly FakeSystemProxy _windows = new();
     private readonly FakeMainSwitch _switch = new();
+    private readonly FakePrograms _programs = new();
     private readonly Dictionary<int, Line> _lines = [];
     private readonly SettingsStore _settings;
     private readonly Engine _engine;
@@ -21,6 +23,7 @@ public sealed class EngineTests : IAsyncLifetime
         _settings = new SettingsStore(Path.Combine(_folder, "settings.json"));
         _engine = new Engine(_settings, new SystemProxySwitch(_windows, new RestoreFile(Path.Combine(_folder, "restore.json"))), _switch)
         {
+            Programs = _programs,
             FindSteadiest = (lines, _) => Task.FromResult<(Guid?, double)>((lines[^1].Id, lines[^1].PingMs ?? 0)),
         };
     }
@@ -239,6 +242,25 @@ public sealed class EngineTests : IAsyncLifetime
         await _engine.SetGamingAsync(true);
         Run(60);
         Assert.Equal(Sample.Id(1), _engine.State.MainLine);
+        Assert.Empty(_switch.Calls);
+    }
+
+    [Fact]
+    public async Task Gaming_mode_says_when_a_running_game_is_still_on_another_line()
+    {
+        Set(1);
+        Set(2);
+        Tick(1, 2);
+        _settings.Update(s => s with { Main = MainChoice.Always(Sample.Id(1)) });
+        _programs.Open = [new(7, IPEndPoint.Parse("10.0.0.2:50000"), IPEndPoint.Parse("37.244.0.1:3724"))];
+        Run(10);
+        Assert.DoesNotContain("Game", Notices());
+        await _engine.SetGamingAsync(true);
+        Run(10);
+        Assert.Contains("Game is still on Line 2. Restart it, or log out and in, to move it to Line 1.", Notices());
+        _programs.Open = [new(7, IPEndPoint.Parse("10.0.0.1:50000"), IPEndPoint.Parse("37.244.0.1:3724"))];
+        Run(10);
+        Assert.DoesNotContain("Game", Notices());
         Assert.Empty(_switch.Calls);
     }
 

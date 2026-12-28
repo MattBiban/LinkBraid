@@ -15,6 +15,8 @@ public class AdapterChooserTests
 
     private int Choose(string host, int? failed = null) => Number(_chooser.Choose(host, _now, failed is { } f ? Sample.Id(f) : null));
 
+    private int Game(string host, int? failed = null) => Number(_chooser.Choose(host, _now, failed is { } f ? Sample.Id(f) : null, onMain: true));
+
     private static int Number(Assignment? assignment) => assignment is null ? 0 : assignment.Line.Id.ToByteArray()[0];
 
     /// <summary>Opens one connection to each of many different sites and counts how many each line got.</summary>
@@ -40,6 +42,48 @@ public class AdapterChooserTests
     {
         Lines([Line(1, healthy: false), .. Enumerable.Range(2, count - 1).Select(n => Line(n))]);
         Assert.DoesNotContain(1, Spread(20).Keys);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void A_game_stays_on_the_main_line_in_Gaming_mode_while_websites_use_the_others(int count)
+    {
+        Lines([.. Enumerable.Range(1, count).Select(n => Line(n))]);
+        _chooser.Main = _chooser.KeepClear = Sample.Id(count);
+        Assert.All(Enumerable.Range(0, 12), _ => Assert.Equal(count, Game("37.244.0.1")));
+        Assert.DoesNotContain(count, Spread(20).Keys);
+    }
+
+    [Fact]
+    public void A_game_stays_on_the_main_line_without_Gaming_mode_too_even_when_it_is_the_slow_one()
+    {
+        Lines(Line(1, use: 9e6, capacity: 10e6), Line(2, capacity: 90e6));
+        _chooser.Main = Sample.Id(1);
+        Assert.All(Enumerable.Range(0, 12), _ => Assert.Equal(1, Game("37.244.0.1")));
+    }
+
+    [Fact]
+    public void A_game_moves_only_when_the_main_line_is_down_or_did_not_answer()
+    {
+        _chooser.Main = Sample.Id(1);
+        Lines(Line(1), Line(2));
+        Assert.Equal(2, Game("37.244.0.1", failed: 1));
+        Lines(Line(1, healthy: false), Line(2));
+        Assert.Equal(2, Game("37.244.0.1"));
+        Lines(Line(1), Line(2));
+        Assert.Equal(1, Game("37.244.0.1"));
+    }
+
+    [Fact]
+    public void A_game_does_not_pull_the_website_of_its_maker_to_the_main_line()
+    {
+        Lines(Line(1, use: 9e6, capacity: 10e6), Line(2, capacity: 90e6));
+        _chooser.Main = Sample.Id(1);
+        Assert.Equal(1, Game("eu.game.com"));
+        Assert.Equal(2, Choose("www.game.com"));
+        Assert.Equal(1, Game("eu.game.com"));
     }
 
     [Fact]

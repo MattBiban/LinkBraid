@@ -10,6 +10,7 @@ using LinkBraid.Core.MainConnection;
 using LinkBraid.Core.Restoring;
 using LinkBraid.Core.SpeedTesting;
 using LinkBraid.Core.Updating;
+using LinkBraid.Core.Windows;
 
 namespace LinkBraid.App;
 
@@ -81,6 +82,7 @@ public partial class App : Application
             : new PretendMainSwitch(sample);
         _engine = new Engine(_settings, _systemProxy, mainSwitch, IsSample ? null : new SafetyNet())
         {
+            Programs = IsSample ? null : new OpenPrograms(),
             FindSteadiest = _prober is null ? null : async (lines, cancel) =>
             {
                 var pings = await SteadyTest.RunAsync(lines.Select(l => l.Adapter), icmp, _prober.TargetInUse, cancel);

@@ -81,7 +81,9 @@ Measured on one PC with a cable and WiFi:
 
 <img src="docs/gaming.png" width="760" alt="LinkBraid in Gaming mode: Ethernet runs alone and is marked Kept clear for games, while Wi-Fi and the phone are braided together">
 
-Games and calls stay on the main line, and everything that follows the Windows proxy setting uses the others. Programs that ignore that setting, such as many game launchers, still download over the main line.
+Games and calls stay on the main line, with TCP and UDP. Browsing and downloads that follow the Windows proxy setting use the other lines. Programs that ignore that setting, such as many game launchers, still download over the main line.
+
+A game that is already running can't change lines. If it is still on another one, LinkBraid tells you. Log out and in again, or restart the game, to move it.
 
 ## Speed test
 
@@ -115,6 +117,7 @@ There are no drivers, no packet capture and no virtual adapters. The sites you v
 | **WiFi goes off when the cable is in** | Windows can do that by itself. Press **Connect WiFi** in LinkBraid. |
 | **A download isn't faster** | It probably uses a single connection. See [What to expect](#what-to-expect). |
 | **A connection is missing** | Look under **Other adapters**. It says there why it can't be used. |
+| **A game has the ping of the wrong line** | Switch on **Gaming mode**. If the game is on another line, LinkBraid says so. Log out and in again to move it. |
 | **A website signs you out** | Add it under **Settings > Always on one connection**. |
 
 ## Uninstall

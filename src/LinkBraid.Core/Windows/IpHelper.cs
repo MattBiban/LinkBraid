@@ -1,5 +1,6 @@
 using System.Net;
 using System.Runtime.InteropServices;
+using LinkBraid.Core.MainConnection;
 
 namespace LinkBraid.Core.Windows;
 
@@ -78,6 +79,12 @@ internal static class IpHelper
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct ConnectionRow // MIB_TCPROW_OWNER_PID
+    {
+        public uint State, FromAddress, FromPort, ToAddress, ToPort, ProgramId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct ConnectivityHint // NL_NETWORK_CONNECTIVITY_HINT
     {
         public int Level, Cost;
@@ -92,6 +99,34 @@ internal static class IpHelper
     public static List<RouteRow> Routes() => ReadTable<RouteRow>((out nint table) => GetIpForwardTable2(IPv4, out table));
 
     public static List<AddressRow> Addresses() => ReadTable<AddressRow>((out nint table) => GetUnicastIpAddressTable(IPv4, out table));
+
+    /// <summary>Every open IPv4 connection with its program. Empty when Windows does not say.</summary>
+    public static List<OpenConnection> Connections()
+    {
+        const int tooSmall = 122, open = 5, connectionsWithProgram = 4, rowsStartAt = 4;
+        var size = 0;
+        var error = GetExtendedTcpTable(0, ref size, false, IPv4, connectionsWithProgram, 0);
+        for (var attempt = 0; error == tooSmall && attempt < 5; attempt++) // it can grow between two calls
+        {
+            var table = Marshal.AllocHGlobal(size);
+            try
+            {
+                error = GetExtendedTcpTable(table, ref size, false, IPv4, connectionsWithProgram, 0);
+                if (error != 0) continue;
+                var row = Marshal.SizeOf<ConnectionRow>();
+                return [.. Enumerable.Range(0, Marshal.ReadInt32(table)).Select(i => Marshal.PtrToStructure<ConnectionRow>(table + rowsStartAt + i * row))
+                    .Where(r => r.State == open).Select(r => new OpenConnection((int)r.ProgramId, EndPoint(r.FromAddress, r.FromPort), EndPoint(r.ToAddress, r.ToPort)))];
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(table);
+            }
+        }
+
+        return [];
+
+        static IPEndPoint EndPoint(uint address, uint port) => new(address, (ushort)IPAddress.NetworkToHostOrder((short)port));
+    }
 
     public static ConnectivityHint Hint(uint index) => GetNetworkConnectivityHintForInterface(index, out var hint) == 0 ? hint : default;
 
@@ -116,5 +151,6 @@ internal static class IpHelper
     [DllImport("iphlpapi.dll")] private static extern int GetIpForwardTable2(ushort family, out nint table);
     [DllImport("iphlpapi.dll")] private static extern int GetUnicastIpAddressTable(ushort family, out nint table);
     [DllImport("iphlpapi.dll")] private static extern int GetNetworkConnectivityHintForInterface(uint index, out ConnectivityHint hint);
+    [DllImport("iphlpapi.dll")] private static extern int GetExtendedTcpTable(nint table, ref int size, bool sorted, int family, int kind, int reserved);
     [DllImport("iphlpapi.dll")] private static extern void FreeMibTable(nint table);
 }

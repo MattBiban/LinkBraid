@@ -38,6 +38,13 @@ internal sealed class FakeMainSwitch : IMainSwitch
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
+internal sealed class FakePrograms : IOpenPrograms
+{
+    public IReadOnlyList<OpenConnection> Open { get; set; } = [];
+    public IReadOnlyList<OpenConnection> Read() => Open;
+    public string? NameOf(int programId) => "Game";
+}
+
 /// <summary>A window thread that is busy: work handed to it never runs.</summary>
 internal sealed class BusyWindow : SynchronizationContext
 {

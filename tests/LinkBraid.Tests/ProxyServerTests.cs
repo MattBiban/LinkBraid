@@ -119,6 +119,50 @@ public sealed class ProxyServerTests : IAsyncLifetime
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
+    public async Task A_game_that_logs_in_through_the_proxy_stays_on_the_main_line_in_Gaming_mode(int count)
+    {
+        Lines(count);
+        _chooser.Main = _chooser.KeepClear = Sample.Id(1);
+        for (var i = 0; i < count * 2; i++) await using (await Tunnel("game.test")) { }
+        Assert.Equal(["127.0.0.2"], _server.Sources.Distinct());
+    }
+
+    [Fact]
+    public async Task The_proxy_knows_which_program_a_connection_belongs_to_until_it_closes()
+    {
+        Lines(1);
+        await using (var tunnel = await Tunnel("game.test"))
+        {
+            var (outgoing, port) = Assert.Single(_proxy.Carried);
+            Assert.Equal(("127.0.0.2", ((IPEndPoint)tunnel.Socket.LocalEndPoint!).Port), (outgoing.Address.ToString(), port));
+        }
+
+        for (var i = 0; i < 100 && _proxy.Carried.Count > 0; i++) await Task.Delay(20);
+        Assert.Empty(_proxy.Carried);
+    }
+
+    [Fact]
+    public async Task A_game_goes_the_way_Windows_would_send_it_when_the_main_line_is_not_ticked()
+    {
+        Lines(2);
+        _chooser.Main = Sample.Id(9);
+        await using (await Tunnel("game.test")) { }
+        Assert.Equal(["127.0.0.1"], _server.Sources.Distinct());
+    }
+
+    [Theory]
+    [InlineData(80, true)]
+    [InlineData(443, true)]
+    [InlineData(8080, true)]
+    [InlineData(3724, false)] // World of Warcraft
+    [InlineData(1119, false)] // Battle.net
+    [InlineData(27018, false)] // Steam
+    public void Only_web_ports_are_shared_across_lines(int port, bool isWeb) => Assert.Equal(isWeb, Connector.IsWebPort(port));
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
     public async Task Parallel_connections_use_every_line(int count)
     {
         Lines(count);

@@ -23,6 +23,13 @@ public sealed class CombinerTests : IAsyncDisposable
     };
 
     [Fact]
+    public void Games_are_told_the_main_line_whether_or_not_it_is_kept_clear()
+    {
+        _combiner.Update([Line(1), Line(2)], new AppSettings(), null, Sample.Id(2));
+        Assert.Equal((Sample.Id(2), null), (_combiner.Chooser.Main, _combiner.Chooser.KeepClear));
+    }
+
+    [Fact]
     public void Only_ticked_lines_are_used()
     {
         _combiner.Update([Line(1), Line(2, ticked: false), Line(3)], new AppSettings(), null);

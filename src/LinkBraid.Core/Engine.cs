@@ -19,6 +19,7 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
     private const int PreferredPort = 47810;
     private const int LinesToCombine = 2;
     private static readonly TimeSpan CheckProxyEvery = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan LookForGamesEvery = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RepeatSwitchAfter = TimeSpan.FromSeconds(5);
 
     private readonly Lock _lock = new();
@@ -33,6 +34,8 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
     private bool _isCombining, _isGaming, _isTesting, _proxyTakenOver, _needsPermission;
     private GamingWatch? _watch;
     private string? _gamingWarning;
+    private IReadOnlyList<(string Program, Line Line)> _leftBehind = [];
+    private TimeSpan? _lookedForGamesAt;
 
     /// <summary>Raised after every update, on whatever thread caused it.</summary>
     public event Action<EngineState>? Changed;
@@ -41,6 +44,9 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
 
     /// <summary>Tests which line has the steadiest ping. Also returns that line's normal ping.</summary>
     public Func<IReadOnlyList<Line>, CancellationToken, Task<(Guid? Line, double NormalPing)>>? FindSteadiest { get; init; }
+
+    /// <summary>Shows in Gaming mode which programs are still on another line. Null leaves that out.</summary>
+    public IOpenPrograms? Programs { get; init; }
 
     /// <summary>Pairs of lines that lead to the same internet line.</summary>
     public IReadOnlyList<(Guid First, Guid Second)> SharedLines { get; set; } = [];
@@ -68,11 +74,12 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
             var decision = _rules.Update(now, candidates, current.Ticked.Contains, current.Main, _isGaming, WindowsLine(lines, null)?.Id);
             if (decision.Change != MainChange.None && _isGaming) Watch(null);
 
-            _combiner.Update(lines, current, KeptClear);
+            _combiner.Update(lines, current, KeptClear, GamesLine(lines)?.Id);
             CheckCombining(now, current);
             FollowMain();
             TrackDrops(current);
             CheckGaming();
+            LookForGames();
             State = state = Describe(current);
         }
 
@@ -185,6 +192,9 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
     private static Line? WindowsLine(IEnumerable<Line> lines, Guid? wanted) =>
         lines.Where(l => l.Adapter.CanHaveInternet && (l.Id == wanted || !l.Adapter.RunsOverAnotherLine)).MinBy(l => l.Adapter.DefaultRouteCost);
 
+    /// <summary>Where Windows sends games and calls now. With a VPN on, that is the VPN.</summary>
+    private static Line? GamesLine(IEnumerable<Line> lines) => lines.Where(l => l.Adapter.CanHaveInternet).MinBy(l => l.Adapter.DefaultRouteCost);
+
     private void FollowMain()
     {
         _needsPermission = false;
@@ -246,12 +256,25 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
             : null;
     }
 
+    /// <summary>Only in Gaming mode. With a VPN on, its own connection runs over another line, and that is as it should be.</summary>
+    private void LookForGames()
+    {
+        if (!_isGaming || Programs is null || GamesLine(_lines) is not { Adapter.RunsOverAnotherLine: false } main)
+        {
+            (_leftBehind, _lookedForGamesAt) = ([], null);
+            return;
+        }
+
+        if (_lookedForGamesAt is { } before && _now - before < LookForGamesEvery) return;
+        _lookedForGamesAt = _now;
+        _leftBehind = LeftBehind.Find(Programs.Read(), _lines, main.Id, _combiner.Carried, Programs.NameOf);
+    }
+
     private string? NameOf(Guid? id) => _lines.FirstOrDefault(l => l.Id == id)?.Name;
 
     private EngineState Describe(AppSettings current)
     {
-        // With a VPN on, that is where games go, so say so.
-        var main = _lines.Where(l => l.Adapter.CanHaveInternet).MinBy(l => l.Adapter.DefaultRouteCost);
+        var main = GamesLine(_lines);
         var ready = CountReady();
         return new EngineState
         {
@@ -308,6 +331,8 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
             yield return new("switch back", NoticeKind.Info, $"{original} works again. Switching back can disconnect a running game.", NoticeAction.SwitchBack);
         if (_needsPermission)
             yield return new($"permission {_rules.Current}", NoticeKind.Info, $"{wanted} should be your main connection now. Windows needs your permission to switch.", NoticeAction.AllowSwitching);
+        foreach (var (program, line) in _leftBehind.Where(l => main is not null && l.Line.Id != main.Id))
+            yield return new($"left {program} {line.Id}", NoticeKind.Info, $"{program} is still on {line.Name}. Restart it, or log out and in, to move it to {main!.Name}.");
         if (_gamingWarning is not null) yield return new("gaming", NoticeKind.Warning, _gamingWarning);
         if (_proxyTakenOver) yield return new("proxy", NoticeKind.Warning, "Another program changed the Windows proxy setting, so Combine was turned off.");
         if (SilentTarget is not null) yield return new($"target {SilentTarget}", NoticeKind.Info, $"{SilentTarget} does not answer ping, so ping is measured to 1.1.1.1 instead.");

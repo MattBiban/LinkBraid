@@ -36,6 +36,9 @@ public sealed class AdapterChooser
     /// <summary>The ticked lines, in a steady order.</summary>
     public IReadOnlyList<MergeLine> Lines { get; set; } = [];
 
+    /// <summary>The line that Windows sends games and calls to. It may be one the user has not ticked.</summary>
+    public Guid? Main { get; set; }
+
     /// <summary>The main line while Gaming mode is on. Used only when no other line is healthy.</summary>
     public Guid? KeepClear { get; set; }
 
@@ -47,25 +50,28 @@ public sealed class AdapterChooser
     }
 
     /// <param name="failed">A line that just failed to connect, for the one retry.</param>
+    /// <param name="onMain">For games and calls, which stay on the main line as long as it works.</param>
     /// <returns>Null when no line can take it.</returns>
-    public Assignment? Choose(string host, TimeSpan now, Guid? failed = null)
+    public Assignment? Choose(string host, TimeSpan now, Guid? failed = null, bool onMain = false)
     {
         host = host.ToLowerInvariant();
         lock (_lock)
         {
             var eligible = Lines.Where(l => l.IsHealthy && l.Id != failed).ToList();
+            var main = onMain ? eligible.Find(l => l.Id == Main) : null;
             if (eligible.Any(l => l.Id != KeepClear)) eligible.RemoveAll(l => l.Id == KeepClear);
             if (eligible.Count == 0) return null;
 
             var name = SiteName.Of(host);
             var mustKeep = _keepOnOneLine.Contains(name);
+            if (main is not null) name = "main " + name; // remembered apart, so a game does not pull its maker's website along
             var isSpreading = !mustKeep && (!KeepSitesTogether || _openPerHost.GetValueOrDefault(host) >= ConnectionsBeforeSpreading);
             var site = _sites.GetValueOrDefault(name);
             var remembered = site is not null && (site.Open > 0 || now - site.LastUsed <= SiteMemory) ? eligible.Find(l => l.Id == site.Line) : null;
 
-            var line = !isSpreading && remembered is not null ? remembered : MostFree(eligible, now);
+            var line = main ?? (!isSpreading && remembered is not null ? remembered : MostFree(eligible, now));
             if (site is null) _sites[name] = site = new Site { Line = line.Id };
-            else if (remembered is null) site.Line = line.Id;
+            else if (remembered is null || main is not null) site.Line = line.Id;
 
             site.Open++;
             site.LastUsed = now;

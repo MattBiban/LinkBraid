@@ -14,8 +14,12 @@ public sealed class ProxyServer(AdapterChooser chooser, Connector connector) : I
 
     private readonly CancellationTokenSource _stopping = new();
     private readonly ConcurrentDictionary<Task, byte> _running = new();
+    private readonly ConcurrentDictionary<IPEndPoint, int> _carried = new();
     private Socket? _listener;
     private Task _accepting = Task.CompletedTask;
+
+    /// <summary>The outgoing side of every open connection, and the port of the program on this PC that it belongs to.</summary>
+    public IReadOnlyDictionary<IPEndPoint, int> Carried => _carried;
 
     public int Port => ((IPEndPoint)_listener!.LocalEndPoint!).Port;
     public IPAddress Address => ((IPEndPoint)_listener!.LocalEndPoint!).Address;
@@ -115,10 +119,13 @@ public sealed class ProxyServer(AdapterChooser chooser, Connector connector) : I
         }
 
         using var server = connection.Socket;
+        IPEndPoint? outgoing = null;
         var lineLost = connection.Assignment is { } a ? connector.LineLost(a.Line.Id) : CancellationToken.None;
         try
         {
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, lineLost);
+            outgoing = (IPEndPoint)server.LocalEndPoint!;
+            _carried[outgoing] = ((IPEndPoint)client.RemoteEndPoint!).Port;
             await SendAllAsync(client, request.Accepted, stop.Token);
             await SendAllAsync(server, request.Forward, stop.Token);
             await RelayAsync(client, server, stop.Token);
@@ -130,6 +137,7 @@ public sealed class ProxyServer(AdapterChooser chooser, Connector connector) : I
         }
         finally
         {
+            if (outgoing is not null) _carried.TryRemove(outgoing, out _);
             if (connection.Assignment is { } assignment) chooser.Closed(assignment, Connector.Now);
         }
     }

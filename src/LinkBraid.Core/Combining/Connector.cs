@@ -7,7 +7,7 @@ namespace LinkBraid.Core.Combining;
 /// <summary>The request cannot be carried out. The message is shown to the program that asked.</summary>
 public sealed class ProxyException(string message) : Exception(message);
 
-/// <param name="Assignment">Null when Windows chose the way: a home network address, or no healthy line.</param>
+/// <param name="Assignment">Null when Windows chose the way: a home network address, no healthy line, or a game while the main line is not ticked.</param>
 internal sealed record Connection(Socket Socket, Assignment? Assignment);
 
 /// <summary>Opens the outgoing side of a proxy connection through the line the chooser picks.</summary>
@@ -43,12 +43,16 @@ public sealed class Connector(AdapterChooser chooser)
         if (addresses.Any(IPAddress.IsLoopback) && port == OwnPort) throw new ProxyException("The proxy cannot connect to itself.");
         if (addresses.Any(IsLocal)) return await ConnectDirectlyAsync(addresses, port, cancel);
 
+        // Some games log in through the Windows proxy. They belong on the main line, not where the downloads go.
+        var onMain = !IsWebPort(port);
+        if (onMain && chooser.Main is { } main && !chooser.Lines.Any(l => l.Id == main)) return await ConnectDirectlyAsync(addresses, port, cancel);
+
         Guid? failed = null;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            var assignment = chooser.Choose(host, Now, failed);
+            var assignment = chooser.Choose(host, Now, failed, onMain);
             // With no other line to try, another address of the same site may still work.
-            if (assignment is null && failed is not null && addresses.Length > 1) assignment = chooser.Choose(host, Now);
+            if (assignment is null && failed is not null && addresses.Length > 1) assignment = chooser.Choose(host, Now, null, onMain);
             if (assignment is null) break;
 
             if (await TryConnectAsync(assignment, addresses[attempt % addresses.Length], port, cancel) is { } socket) return new(socket, assignment);
@@ -59,6 +63,9 @@ public sealed class Connector(AdapterChooser chooser)
         if (failed is not null) throw new ProxyException($"{host} did not answer.");
         return await ConnectDirectlyAsync(addresses, port, cancel);
     }
+
+    /// <summary>Browsing and downloads. Everything else, such as a game, a launcher's login or a call, needs a steady ping more than speed.</summary>
+    public static bool IsWebPort(int port) => port is 80 or 443 or 8080 or 8443;
 
     /// <summary>Addresses that only exist on the home network or on this PC.</summary>
     public static bool IsHomeAddress(IPAddress address) => address.GetAddressBytes() switch

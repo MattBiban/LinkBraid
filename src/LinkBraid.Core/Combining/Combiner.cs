@@ -1,3 +1,6 @@
+using System.Collections.ObjectModel;
+using System.Net;
+
 namespace LinkBraid.Core.Combining;
 
 /// <summary>Keeps the proxy and the chooser in step with the lines. Makes no change in Windows.</summary>
@@ -16,6 +19,9 @@ public sealed class Combiner
     public bool IsRunning => _proxy is not null;
     public int Port => _proxy?.Port ?? 0;
 
+    /// <inheritdoc cref="ProxyServer.Carried"/>
+    public IReadOnlyDictionary<IPEndPoint, int> Carried => _proxy?.Carried ?? ReadOnlyDictionary<IPEndPoint, int>.Empty;
+
     public int Start(int preferredPort)
     {
         if (_proxy is not null) return _proxy.Port;
@@ -31,9 +37,11 @@ public sealed class Combiner
     }
 
     /// <param name="keepClear">The main line while Gaming mode is on.</param>
-    public void Update(IReadOnlyList<Line> lines, AppSettings settings, Guid? keepClear)
+    /// <param name="main">The line that Windows sends games and calls to.</param>
+    public void Update(IReadOnlyList<Line> lines, AppSettings settings, Guid? keepClear, Guid? main = null)
     {
         Chooser.KeepClear = keepClear;
+        Chooser.Main = main;
         Chooser.KeepSitesTogether = settings.KeepSitesTogether;
         Chooser.KeepOnOneLine = settings.KeepOnOneLine;
         Chooser.Lines = [.. lines.Where(l => l.IsTicked && l.Adapter.Address is not null).OrderBy(l => l.Adapter.Index)
