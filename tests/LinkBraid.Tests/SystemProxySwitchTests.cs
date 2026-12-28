@@ -93,4 +93,13 @@ public sealed class SystemProxySwitchTests : IDisposable
 
     [Fact]
     public void Windows_own_setting_can_be_read() => Assert.True(new WindowsProxy().Read().Flags > 0);
+
+    /// <summary>The first run on a PC: nothing has been saved, so the folder is not there either.</summary>
+    [Fact]
+    public void Having_nothing_to_restore_is_fine_when_the_folder_does_not_exist_yet()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"LinkBraid {Guid.NewGuid()}");
+        new RestoreFile(Path.Combine(folder, "restore.json")).Update(d => d with { Metrics = [] });
+        Assert.False(Directory.Exists(folder));
+    }
 }

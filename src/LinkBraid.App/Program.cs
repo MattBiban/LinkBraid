@@ -14,6 +14,7 @@ public static class Program
     public const string Restore = "--restore", Helper = "--helper", Watch = "--watch", Tray = "--tray", Sample = "--sample";
     private const string RestoreMetrics = "--restore-metrics"; // with administrator rights
     private const string OnlyOne = @"Local\LinkBraid.App", ShowWindow = @"Local\LinkBraid.Show";
+    private const string QuitNow = @"Local\LinkBraid.Quit"; // set by the setup, which also waits until it is gone
 
     public static string RestorePath => Path.Combine(SettingsStore.DefaultFolder, "restore.json");
 
@@ -36,12 +37,17 @@ public static class Program
                 return 0;
         }
 
-        if (args is [Sample, ..]) return Run(args, null);
+        if (args is [Sample, ..]) return Run(new App(args));
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindow);
         using var single = new Mutex(true, OnlyOne, out var isFirst);
-        if (isFirst) return Run(args, show);
-        show.Set();
-        return 0;
+        if (!isFirst)
+        {
+            show.Set();
+            return 0;
+        }
+
+        using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitNow);
+        return Run(new App(args, show, quit));
     }
 
     /// <summary>Puts back whatever an earlier run left behind. Asks for administrator rights only when a metric really differs.</summary>
@@ -73,9 +79,8 @@ public static class Program
         }
     }
 
-    private static int Run(string[] args, EventWaitHandle? show)
+    private static int Run(App app)
     {
-        var app = new App(args, show);
         app.InitializeComponent();
         return app.Run();
     }

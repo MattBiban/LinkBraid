@@ -1,6 +1,6 @@
 # LinkBraid progress
 
-**Now:** 1.0.2 is built: `publish\LinkBraid.exe`. It no longer asks a needless question when the main line comes back. What is left needs your hands (see *Needs you*).
+**Now:** 1.1.0 is public on GitHub, with a setup. What is left needs your hands (see *Needs you*).
 
 Legend: [x] done and checked, [ ] not done yet
 
@@ -38,6 +38,14 @@ Legend: [x] done and checked, [ ] not done yet
 - [x] Single-file exe (883 KB). Repeated on it: Combine, WiFi drop, force-close, Wi-Fi as main, Gaming mode, quit and the shutdown message
 
 Build it again with `dotnet publish src/LinkBraid.App -c Release -o publish`.
+
+## Going public
+- [x] MIT licence, privacy page, third-party notices, new README
+- [x] Setup of 3 MB that fetches .NET 10 only where it is missing
+- [x] The setup can close LinkBraid, which puts the Windows settings back first
+- [x] Every change is built and tested on GitHub: tests, install, update while running, uninstall, uninstall after a crash
+- [x] Fixed what that found: LinkBraid did not quit on a PC where it had never saved anything, and closing the sample window ended in an error
+- [x] Release 1.1.0
 
 ## Needs you
 - **Try a phone or USB adapter** as a third connection. That has only been tested with pretend lines.

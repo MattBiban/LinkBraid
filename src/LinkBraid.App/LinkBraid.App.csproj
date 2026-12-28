@@ -11,7 +11,9 @@
     <!-- "dotnet publish" makes one small exe that uses the .NET 10 already on the PC. -->
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
-    <Version>1.0.2</Version>
+    <!-- The setup puts a .NET of its own into this folder on a PC that has none. -->
+    <AppHostDotNetSearch>AppRelative;Global</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>dotnet</AppHostRelativeDotNet>
     <Product>LinkBraid</Product>
     <ApplicationIcon>Assets\LinkBraid.ico</ApplicationIcon>
     <!-- WPF0001: ThemeMode (light and dark) is still marked experimental. -->

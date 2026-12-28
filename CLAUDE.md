@@ -23,6 +23,9 @@ Available once Phase 1 has created the solution:
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Run: `dotnet run --project src/LinkBraid.App`
+- Setup: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-installer.ps1` (writes `dist/LinkBraid-Setup.exe`, needs Inno Setup 6 and internet). `tools/installer-check.ps1` installs and removes it, so it only runs on GitHub.
+- Release: raise `<Version>` in `Directory.Build.props` and push. GitHub builds and tests it (`.github/workflows/build.yml`). A tag `vX.Y.Z` makes a draft release with the setup. Publish it only when asked to.
+- The repo is public. `docs/PRIVACY.md` lists every connection the app and the setup make: keep it true, and commit no network names, addresses or pictures of the real window.
 
 ## Git
 

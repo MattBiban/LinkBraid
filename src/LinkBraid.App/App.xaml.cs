@@ -13,7 +13,7 @@ namespace LinkBraid.App;
 public partial class App : Application
 {
     private readonly string[] _args;
-    private readonly EventWaitHandle? _showRequested;
+    private readonly EventWaitHandle? _showRequested, _quitRequested;
     private readonly CancellationTokenSource _stopping = new();
     private readonly SharedLineCheck _sharedLines = new();
     private readonly HashSet<string> _toldInTray = [];
@@ -28,10 +28,12 @@ public partial class App : Application
     private bool _isQuitting;
 
     /// <param name="showRequested">Set by a second start of the app. Null for sample data, which never touches Windows.</param>
-    public App(string[] args, EventWaitHandle? showRequested)
+    /// <param name="quitRequested">Set by the setup before it replaces or removes the app.</param>
+    public App(string[] args, EventWaitHandle? showRequested = null, EventWaitHandle? quitRequested = null)
     {
         _args = args;
         _showRequested = showRequested;
+        _quitRequested = quitRequested;
     }
 
     private bool IsSample => _showRequested is null;
@@ -52,8 +54,14 @@ public partial class App : Application
 
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _systemProxy.TurnOff();
         SessionEnding += (_, _) => StopEngine();
-        if (_showRequested is not null) ThreadPool.RegisterWaitForSingleObject(_showRequested, (_, _) => Dispatcher.InvokeAsync(ShowWindow), null, Timeout.Infinite, false);
+        WhenSet(_showRequested, ShowWindow, once: false);
+        WhenSet(_quitRequested, Quit, once: true);
         if (!_args.Contains(Program.Tray)) ShowWindow();
+    }
+
+    private void WhenSet(EventWaitHandle? signal, Action action, bool once)
+    {
+        if (signal is not null) ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => Dispatcher.BeginInvoke(action), null, Timeout.Infinite, once);
     }
 
     private void CreateEngine(SampleLines? sample, RestoreFile restore)
@@ -101,7 +109,8 @@ public partial class App : Application
         {
             if (_isQuitting) return;
             e.Cancel = true;
-            if (IsSample) Quit();
+            // Later, because Quit closes the window itself, and that is an error while it is still busy with this close.
+            if (IsSample) Dispatcher.BeginInvoke(Quit);
             else _window.Hide();
         };
         if (!IsSample) _tray = new TrayIcon(_view, ShowWindow, Quit);
@@ -185,6 +194,7 @@ public partial class App : Application
 
     private void Quit()
     {
+        if (_isQuitting) return;
         _isQuitting = true;
         _tray?.Dispose();
         _window.Close();

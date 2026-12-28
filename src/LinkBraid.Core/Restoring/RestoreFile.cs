@@ -45,8 +45,8 @@ public sealed class RestoreFile(string path)
         lock (_lock)
         {
             var data = change(Read());
-            if (data.IsEmpty) File.Delete(path);
-            else SafeFile.Write(path, JsonSerializer.Serialize(data));
+            if (!data.IsEmpty) SafeFile.Write(path, JsonSerializer.Serialize(data));
+            else if (File.Exists(path)) File.Delete(path); // Delete alone fails when the folder is missing, as on the first run
         }
     }
 }

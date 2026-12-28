@@ -5,5 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>embedded</DebugType>
+    <Version>1.1.0</Version>
+  </PropertyGroup>
+  <!-- A release should not carry the folder, and with it the user name, of whoever built it. Debug builds keep it, so breakpoints work. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildThisFileDirectory)=/linkbraid/</PathMap>
   </PropertyGroup>
 </Project>
