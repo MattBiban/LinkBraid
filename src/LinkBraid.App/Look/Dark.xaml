@@ -1,0 +1,19 @@
+<!-- Cotton-white ink on harbour graphite. The only strong colours in the app belong to the lines. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Ground" Color="#14181B" />
+    <SolidColorBrush x:Key="Surface" Color="#1C2226" />
+    <SolidColorBrush x:Key="Well" Color="#0F1315" />
+    <SolidColorBrush x:Key="Hover" Color="#2A3238" />
+    <SolidColorBrush x:Key="Edge" Color="#2C353A" />
+    <SolidColorBrush x:Key="StrongEdge" Color="#76828A" />
+    <SolidColorBrush x:Key="Ink" Color="#F4F1E8" />
+    <SolidColorBrush x:Key="InkHover" Color="#DBD8CF" />
+    <SolidColorBrush x:Key="InkSoft" Color="#A8B1B5" />
+    <SolidColorBrush x:Key="InkFaint" Color="#6C767C" />
+    <SolidColorBrush x:Key="OnInk" Color="#14181B" />
+    <SolidColorBrush x:Key="Good" Color="#6CCB8B" />
+    <SolidColorBrush x:Key="Caution" Color="#F0C24B" />
+    <SolidColorBrush x:Key="CautionSurface" Color="#2E2917" />
+    <SolidColorBrush x:Key="CautionEdge" Color="#6B5A22" />
+</ResourceDictionary>

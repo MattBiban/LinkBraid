@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+TestResults/
+.vs/
+*.user
+*.suo
+*.log
+.claude/settings.local.json

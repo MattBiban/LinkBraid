@@ -1,0 +1,69 @@
+<Window x:Class="LinkBraid.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:LinkBraid.App"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance local:SettingsViewModel}"
+        Title="LinkBraid settings" Icon="/LinkBraid;component/Assets/LinkBraid.ico" Width="500" Height="600" MinWidth="320" MinHeight="280"
+        Background="{DynamicResource Ground}" Foreground="{DynamicResource Ink}" FontFamily="{StaticResource TextFont}" FontSize="14"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" UseLayoutRounding="True">
+    <Window.Resources>
+        <local:HiddenIfEmptyConverter x:Key="HiddenIfEmpty" />
+        <Style x:Key="Help" TargetType="TextBlock" BasedOn="{StaticResource Quiet}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style x:Key="Group" TargetType="Border" BasedOn="{StaticResource Panel}">
+            <Setter Property="Padding" Value="18,14,18,16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <Button DockPanel.Dock="Bottom" Content="Close" IsCancel="True" MinWidth="96" HorizontalAlignment="Right" Margin="20,12,20,16" />
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="20,12,20,0">
+                <Border Style="{StaticResource Group}">
+                    <StackPanel>
+                        <TextBlock Text="Ping target" Style="{StaticResource Heading}" />
+                        <TextBlock Text="Ping is measured to this address. It can be your game's own server." Style="{StaticResource Help}" />
+                        <TextBox x:Name="PingTarget" Text="{Binding PingTarget, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
+                                 AutomationProperties.Name="Ping target" AutomationProperties.HelpText="{Binding PingTargetProblem}" />
+                        <DockPanel Margin="0,8,0,0" Visibility="{Binding PingTargetProblem, Converter={StaticResource HiddenIfEmpty}}">
+                            <local:Glyph Text="&#xE7BA;" Foreground="{DynamicResource Caution}" Margin="0,2,8,0" VerticalAlignment="Top" />
+                            <TextBlock Text="{Binding PingTargetProblem}" TextWrapping="Wrap" FontSize="13" AutomationProperties.LiveSetting="Polite" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Group}">
+                    <StackPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding KeepSitesTogether}" VerticalAlignment="Top" Margin="16,-6,0,0"
+                                      AutomationProperties.Name="Keep each website on one connection" />
+                            <StackPanel>
+                                <TextBlock Text="Keep each website on one connection" Style="{StaticResource Heading}" TextWrapping="Wrap" />
+                                <TextBlock Text="Some sites, such as banks, sign you out when your connection changes. Big downloads can still use every line." Style="{StaticResource Help}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="Always on one connection" Style="{StaticResource Heading}" Margin="0,18,0,0" />
+                        <TextBlock Text="These sites never use more than one line, even for big downloads. One site per line, such as mybank.com." Style="{StaticResource Help}" />
+                        <TextBox Text="{Binding KeepList, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="NoWrap" Height="96" Margin="0,10,0,0"
+                                 VerticalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Always on one connection, one site per line" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Group}">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}" Margin="16,-6,0,-6"
+                                  AutomationProperties.Name="Start with Windows" />
+                        <TextBlock Text="Start with Windows" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

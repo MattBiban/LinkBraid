@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LinkBraid.App/LinkBraid.App.csproj" />
+    <Project Path="src/LinkBraid.Core/LinkBraid.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LinkBraid.Tests/LinkBraid.Tests.csproj" />
+  </Folder>
+</Solution>

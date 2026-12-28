@@ -1,0 +1,401 @@
+<Window x:Class="LinkBraid.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:LinkBraid.Core;assembly=LinkBraid.Core"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:local="clr-namespace:LinkBraid.App"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance local:MainViewModel}"
+        Title="LinkBraid" Icon="/LinkBraid;component/Assets/LinkBraid.ico" Width="980" Height="1020" MinWidth="340" MinHeight="320"
+        Background="{DynamicResource Ground}" Foreground="{DynamicResource Ink}" FontFamily="{StaticResource TextFont}" FontSize="14"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIf" />
+        <local:HiddenIfEmptyConverter x:Key="HiddenIfEmpty" />
+        <local:EqualsConverter x:Key="Is" />
+        <sys:Int32 x:Key="One">1</sys:Int32>
+        <sys:Int32 x:Key="Five">5</sys:Int32>
+        <sys:Int32 x:Key="Fifteen">15</sys:Int32>
+
+        <!-- Everything lines up in one centred column. IsCompact is true in a small window. -->
+        <Style x:Key="Page" TargetType="FrameworkElement">
+            <Setter Property="MaxWidth" Value="{x:Static local:Braid.MaxPageWidth}" />
+            <Setter Property="Margin" Value="28,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                    <Setter Property="Margin" Value="16,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="Headline" TargetType="TextBlock" BasedOn="{StaticResource Number}">
+            <Setter Property="FontSize" Value="76" />
+            <Setter Property="Margin" Value="-4,-5,0,-10" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                    <Setter Property="FontSize" Value="50" />
+                    <Setter Property="Margin" Value="-2,-4,0,-6" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SecondColumn" TargetType="FrameworkElement">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Margin" Value="28,0,0,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                    <Setter Property="Margin" Value="0,20,0,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FirstColumn" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="OnlyWithCards" TargetType="FrameworkElement" BasedOn="{StaticResource Page}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Cards.Count}" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate DataType="{x:Type local:MessageViewModel}">
+            <Border x:Name="Box" Style="{StaticResource Panel}" Margin="0,8,0,0" Padding="14,6,6,6" Loaded="MessageShown">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="12" VerticalAlignment="Top"
+                            Command="{Binding Dismiss}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss" />
+                    <local:Glyph x:Name="Kind" Text="&#xE946;" FontSize="16" Margin="0,8,12,0" VerticalAlignment="Top" />
+                    <WrapPanel>
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,6,16,6" AutomationProperties.LiveSetting="Polite" />
+                        <Button x:Name="Act" Content="{Binding ActionText}" Command="{Binding Action}" HorizontalAlignment="Left" />
+                    </WrapPanel>
+                </DockPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:MessageKind.Good}">
+                    <Setter TargetName="Kind" Property="Text" Value="&#xE930;" />
+                    <Setter TargetName="Kind" Property="Foreground" Value="{DynamicResource Good}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:MessageKind.Warning}">
+                    <Setter TargetName="Kind" Property="Text" Value="&#xE7BA;" />
+                    <Setter TargetName="Kind" Property="Foreground" Value="{DynamicResource Caution}" />
+                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource CautionSurface}" />
+                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource CautionEdge}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ActionText}" Value="{x:Null}">
+                    <Setter TargetName="Act" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type local:LineCardViewModel}">
+            <Grid MouseEnter="CardEntered" MouseLeave="CardLeft" AutomationProperties.Name="{Binding Name}">
+                <Border Style="{StaticResource Panel}" />
+                <Border x:Name="MainFrame" BorderBrush="{DynamicResource Ink}" BorderThickness="2" CornerRadius="10" Visibility="Collapsed" />
+
+                <DockPanel Margin="18,12,18,12">
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
+                        <CheckBox Content="Merge" FontSize="14" IsChecked="{Binding IsMerged}" AutomationProperties.Name="{Binding Name, StringFormat=Merge {0}}" />
+                        <Button x:Name="SetMain" DockPanel.Dock="Right" Content="Set as main" Command="{Binding SetAsMainCommand}"
+                                AutomationProperties.Name="{Binding Name, StringFormat=Set {0} as main}" />
+                        <StackPanel x:Name="MainBadge" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed" ToolTip="Games and calls use this line">
+                            <local:Glyph Text="&#xE735;" Margin="0,0,7,0" />
+                            <TextBlock Text="Main connection" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel>
+                        <Grid MinHeight="34">
+                            <DockPanel x:Name="NameRow">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                                    <local:Glyph Text="&#xE73E;" FontSize="12" Foreground="{DynamicResource Good}" Margin="0,1,6,0" />
+                                    <TextBlock Text="{Binding Status}" Style="{StaticResource Quiet}" FontSize="13" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <local:LineKey Width="18" Height="5" Margin="0,2,10,0" VerticalAlignment="Center"
+                                           Colour="{Binding Colour}" ToolTip="This line's colour" />
+                                <DockPanel LastChildFill="True" HorizontalAlignment="Left">
+                                    <Button x:Name="RenameButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE70F;" FontSize="12" Margin="2,0,0,0"
+                                            Command="{Binding StartRenameCommand}" ToolTip="Rename" AutomationProperties.Name="{Binding Name, StringFormat=Rename {0}}" />
+                                    <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                </DockPanel>
+                            </DockPanel>
+                            <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Tag="{Binding ElementName=RenameButton}"
+                                     Visibility="{Binding IsRenaming, Converter={StaticResource VisibleIf}}" AutomationProperties.Name="New name"
+                                     IsVisibleChanged="NameBoxShown" LostKeyboardFocus="NameBoxLeft" PreviewKeyDown="NameBoxKey">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding SaveNameCommand}" />
+                                    <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </Grid>
+
+                        <TextBlock Text="{Binding NetworkName}" Style="{StaticResource Quiet}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding NetworkName}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding MayUseMobileData, Converter={StaticResource VisibleIf}}">
+                            <local:Glyph Text="&#xE7BA;" FontSize="13" Foreground="{DynamicResource Caution}" Margin="0,1,7,0" />
+                            <TextBlock Text="May use mobile data" FontSize="13" />
+                        </StackPanel>
+
+                        <UniformGrid Rows="1" Margin="0,12,0,0" ToolTip="Right now, in megabits per second">
+                            <StackPanel>
+                                <TextBlock Text="Download" Style="{StaticResource Quiet}" FontSize="12" />
+                                <TextBlock Style="{StaticResource Number}"><Run Text="{Binding Down, Mode=OneWay}" FontSize="32" /><Run Text=" Mbps" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Upload" Style="{StaticResource Quiet}" FontSize="12" />
+                                <TextBlock Style="{StaticResource Number}"><Run Text="{Binding Up, Mode=OneWay}" FontSize="32" /><Run Text=" Mbps" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <WrapPanel Margin="0,8,0,0" TextElement.FontSize="13">
+                            <TextBlock Margin="0,0,18,0"><Run Text="Ping " Foreground="{DynamicResource InkSoft}" /><Run Text="{Binding Ping, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                            <TextBlock Margin="0,0,18,0" ToolTip="Lost out of the last 60 checks"><Run Text="Loss " Foreground="{DynamicResource InkSoft}" /><Run Text="{Binding Loss, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                            <TextBlock Text="{Binding Connections}" Style="{StaticResource Quiet}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsRenaming}" Value="True">
+                    <Setter TargetName="NameRow" Property="Visibility" Value="Hidden" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsMain}" Value="True">
+                    <Setter TargetName="MainFrame" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="MainBadge" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="SetMain" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Messages stay in view while the page scrolls -->
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="150" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ItemsControl ItemsSource="{Binding Messages}" Focusable="False" Style="{StaticResource Page}" />
+        </ScrollViewer>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="0,0,0,24">
+
+                <!-- All lines added up -->
+                <Grid Style="{StaticResource Page}">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE713;" FontSize="17" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,-6,0"
+                            Panel.ZIndex="1" Click="SettingsClicked" ToolTip="Settings" AutomationProperties.Name="Settings" />
+                    <WrapPanel Margin="0,12,0,0" ToolTip="All lines added up, right now">
+                        <StackPanel Margin="0,0,48,0">
+                            <StackPanel Orientation="Horizontal">
+                                <local:Glyph Text="&#xE74B;" FontSize="12" Margin="0,1,7,0" />
+                                <TextBlock Text="Download" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Headline}"><Run Text="{Binding TotalDown, Mode=OneWay}" /><Run Text=" Mbps" FontSize="20" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                        </StackPanel>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <local:Glyph Text="&#xE74A;" FontSize="12" Margin="0,1,7,0" />
+                                <TextBlock Text="Upload" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Headline}"><Run Text="{Binding TotalUp, Mode=OneWay}" /><Run Text=" Mbps" FontSize="20" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                        </StackPanel>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- The braid, from edge to edge, with the button that ties it -->
+                <Grid>
+                    <local:Braid Lines="{Binding Cards}" IsCombining="{Binding IsCombining}" IsGaming="{Binding IsGaming}" Highlighted="{Binding Graph.Highlighted}"
+                                 ButtonWidth="{Binding ActualWidth, ElementName=CombineButton}" ButtonHeight="{Binding ActualHeight, ElementName=CombineButton}">
+                        <local:Braid.Style>
+                            <Style TargetType="local:Braid">
+                                <Setter Property="TagsWidth" Value="{Binding ActualWidth, ElementName=Tags}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                                        <Setter Property="TagsWidth" Value="0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </local:Braid.Style>
+                    </local:Braid>
+                    <Grid Style="{StaticResource Page}">
+                        <ItemsControl x:Name="Tags" ItemsSource="{Binding Cards}" Focusable="False" HorizontalAlignment="Left">
+                            <ItemsControl.Style>
+                                <Style TargetType="ItemsControl">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ItemsControl.Style>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <local:BraidTags />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:LineCardViewModel}">
+                                    <CheckBox Style="{StaticResource Tag}" IsChecked="{Binding IsMerged}" MouseEnter="CardEntered" MouseLeave="CardLeft"
+                                              ToolTip="Tick to merge this line" AutomationProperties.Name="{Binding Name, StringFormat=Merge {0}}">
+                                        <DockPanel>
+                                            <TextBlock x:Name="MainNote" DockPanel.Dock="Right" Text=", main" Visibility="Collapsed" />
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </CheckBox>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsMain}" Value="True">
+                                            <Setter TargetName="MainNote" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                    <ToggleButton x:Name="CombineButton" HorizontalAlignment="Center" VerticalAlignment="Center" IsChecked="{Binding IsCombining}" IsEnabled="{Binding CanCombine}"
+                                  AutomationProperties.Name="Combine" AutomationProperties.HelpText="{Binding CombineHint}">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource CombineButton}">
+                                <Setter Property="Width" Value="196" />
+                                <Setter Property="Height" Value="58" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                                        <Setter Property="Width" Value="168" />
+                                        <Setter Property="FontSize" Value="17" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                </Grid>
+                <Grid Style="{StaticResource OnlyWithCards}">
+                    <TextBlock Text="{Binding CombineHint}" Style="{StaticResource Quiet}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16"
+                               Visibility="{Binding CombineHint, Converter={StaticResource HiddenIfEmpty}}" />
+                </Grid>
+
+                <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" TextAlignment="Center" FontSize="18" MaxWidth="420" Margin="16,8,16,24"
+                           AutomationProperties.LiveSetting="Polite" Visibility="{Binding EmptyMessage, Converter={StaticResource HiddenIfEmpty}}" />
+
+                <!-- What games and calls use -->
+                <Grid Style="{StaticResource OnlyWithCards}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Style="{StaticResource FirstColumn}">
+                        <TextBlock Text="Main connection" Style="{StaticResource Heading}" Margin="0,0,0,8" />
+                        <ComboBox ItemsSource="{Binding MainOptions}" SelectedItem="{Binding SelectedMain}" DisplayMemberPath="Name" HorizontalAlignment="Left" MinWidth="230"
+                                  PreviewMouseWheel="ScrollPageInstead" AutomationProperties.Name="Main connection" AutomationProperties.HelpText="{Binding MainStatus}" />
+                        <TextBlock Text="{Binding MainStatus}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding MainStatus, Converter={StaticResource HiddenIfEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource SecondColumn}">
+                        <TextBlock Text="Gaming mode" Style="{StaticResource Heading}" Margin="0,0,0,8" />
+                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsGaming}" IsEnabled="{Binding CanGame}" HorizontalAlignment="Left" MinHeight="34"
+                                  AutomationProperties.Name="Gaming mode" AutomationProperties.HelpText="{Binding GamingHint}"
+                                  ToolTipService.ShowOnDisabled="True" ToolTipService.ShowDuration="30000"
+                                  ToolTip="Locks your main connection and sends browsing and downloads over the other lines. Traffic that ignores the proxy, such as a game launcher's download, still uses the main line." />
+                        <TextBlock Text="{Binding GamingHint}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding GamingHint, Converter={StaticResource HiddenIfEmpty}}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- The graph and what it shows -->
+                <Grid Style="{StaticResource OnlyWithCards}">
+                    <Border Style="{StaticResource Panel}" Padding="18,14,18,8" Margin="0,20,0,12" DataContext="{Binding Graph}">
+                        <StackPanel>
+                            <WrapPanel>
+                                <Border Style="{StaticResource Choices}" Margin="0,0,12,8">
+                                    <StackPanel Orientation="Horizontal" AutomationProperties.Name="What the graph shows">
+                                        <RadioButton Style="{StaticResource Choice}" Content="Download" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Download}}" />
+                                        <RadioButton Style="{StaticResource Choice}" Content="Upload" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Upload}}" />
+                                        <RadioButton Style="{StaticResource Choice}" Content="Both" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Both}}" ToolTip="Download is a solid line, upload is dashed" />
+                                        <RadioButton Style="{StaticResource Choice}" Content="Ping" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Ping}}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Choices}" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" AutomationProperties.Name="Time shown">
+                                        <RadioButton Style="{StaticResource Choice}" Content="1 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource One}}" />
+                                        <RadioButton Style="{StaticResource Choice}" Content="5 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource Five}}" />
+                                        <RadioButton Style="{StaticResource Choice}" Content="15 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource Fifteen}}" />
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+
+                            <local:SpeedGraph Height="224" Margin="0,8,0,4" Series="{Binding Series}" Minutes="{Binding Minutes, Mode=OneWay}" Unit="{Binding Unit}"
+                                              Highlighted="{Binding Highlighted}" Focusable="True" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="Speed graph" />
+
+                            <WrapPanel AutomationProperties.Name="Lines in the graph">
+                                <CheckBox IsChecked="{Binding ShowTotal}" IsEnabled="{Binding CanShowTotal}" Margin="0,0,20,0" AutomationProperties.Name="Show all lines together in the graph"
+                                          ToolTip="Speeds add up. Ping never does, because every connection uses one line." ToolTipService.ShowOnDisabled="True">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="16" Height="4" RadiusX="2" RadiusY="2" Margin="0,1,7,0" Fill="{DynamicResource Ink}" />
+                                        <TextBlock Text="All lines together" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsShown}" Margin="0,0,20,0" AutomationProperties.Name="{Binding Name, StringFormat=Show {0} in the graph}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <local:LineKey Width="16" Height="4" Margin="0,1,7,0" Colour="{Binding Colour}" />
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- One card per line -->
+                <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" Style="{StaticResource Page}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <local:CardPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <Grid Style="{StaticResource Page}">
+                    <Expander Margin="0,14,0,0">
+                        <Expander.Header>
+                            <TextBlock Text="{Binding OthersHeader}" TextTrimming="CharacterEllipsis" />
+                        </Expander.Header>
+                        <ItemsControl ItemsSource="{Binding Others}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition Width="2*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Description}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Reason}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

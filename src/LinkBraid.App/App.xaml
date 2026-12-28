@@ -1,0 +1,14 @@
+<Application x:Class="LinkBraid.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ThemeMode="System">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Swapped for Light.xaml or Contrast.xaml by ThemeColours, to match Windows. -->
+                <ResourceDictionary Source="/LinkBraid;component/Look/Dark.xaml" />
+                <ResourceDictionary Source="/LinkBraid;component/Look/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

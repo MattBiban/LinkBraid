@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>LinkBraid</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <!-- Windows Forms is only used for the tray icon. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <StartupObject>LinkBraid.App.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- "dotnet publish" makes one small exe that uses the .NET 10 already on the PC. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <Version>1.0.0</Version>
+    <Product>LinkBraid</Product>
+    <ApplicationIcon>Assets\LinkBraid.ico</ApplicationIcon>
+    <!-- WPF0001: ThemeMode (light and dark) is still marked experimental. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <!-- Program.cs starts the app, so WPF must not generate its own Main. -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <Resource Include="Assets\LinkBraid.ico" />
+    <InternalsVisibleTo Include="LinkBraid.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <ProjectReference Include="..\LinkBraid.Core\LinkBraid.Core.csproj" />
+  </ItemGroup>
+
+</Project>
