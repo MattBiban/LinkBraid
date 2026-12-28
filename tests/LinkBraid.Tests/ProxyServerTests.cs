@@ -126,6 +126,7 @@ public sealed class ProxyServerTests : IAsyncLifetime
         Lines(count);
         _chooser.Main = _chooser.KeepClear = Sample.Id(1);
         for (var i = 0; i < count * 2; i++) await using (await Tunnel("game.test")) { }
+        await _server.Noted(count * 2);
         Assert.Equal(["127.0.0.2"], _server.Sources.Distinct());
     }
 
@@ -139,12 +140,13 @@ public sealed class ProxyServerTests : IAsyncLifetime
         Lines(count);
         _chooser.Main = _chooser.KeepClear = Sample.Id(1);
         for (var i = 0; i < count * 2; i++) await using (await Tunnel($"site{i}.test")) { }
+        await _server.Noted(count * 2);
         Assert.Equal(["127.0.0.2"], _server.Sources.Distinct());
 
         _programs.IsOn = false; // the same pages in a browser
         for (var i = 0; i < count * 2; i++) await using (await Tunnel($"site{i}.test")) { }
+        await _server.Noted(count * 4);
         Assert.Equal(count * 2, _server.Sources.Count(s => s == "127.0.0.2"));
-        Assert.Equal(count * 4, _server.Sources.Count);
     }
 
     [Fact]
@@ -167,6 +169,7 @@ public sealed class ProxyServerTests : IAsyncLifetime
         Lines(2);
         _chooser.Main = Sample.Id(9);
         await using (await Tunnel("game.test")) { }
+        await _server.Noted(1);
         Assert.Equal(["127.0.0.1"], _server.Sources.Distinct());
     }
 
@@ -338,6 +341,13 @@ public sealed class ProxyServerTests : IAsyncLifetime
         public ConcurrentQueue<string> Sources { get; } = new();
         public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
         public void Dispose() => _listener.Dispose();
+
+        /// <summary>Windows opens a connection before this server has noted it, so a test that counts them has to wait.</summary>
+        public async Task Noted(int connections)
+        {
+            for (var i = 0; i < 500 && Sources.Count < connections; i++) await Task.Delay(10);
+            Assert.Equal(connections, Sources.Count);
+        }
 
         private async Task Accept()
         {
