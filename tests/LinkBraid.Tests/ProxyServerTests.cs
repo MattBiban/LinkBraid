@@ -12,7 +12,8 @@ public sealed class ProxyServerTests : IAsyncLifetime
 {
     private readonly TestServer _server = new();
     private readonly AdapterChooser _chooser = new();
-    private bool _treatAsLocal;
+    private readonly ThisIsAGame _programs = new();
+    private bool _treatAsLocal, _treatAsWeb;
     private ProxyServer _proxy = null!;
 
     public Task InitializeAsync()
@@ -21,7 +22,8 @@ public sealed class ProxyServerTests : IAsyncLifetime
         {
             Resolve = (host, _) => host.EndsWith(".test") ? Task.FromResult<IPAddress[]>([IPAddress.Loopback]) : throw new SocketException((int)SocketError.HostNotFound),
             IsLocal = _ => _treatAsLocal,
-        });
+            IsWeb = _ => _treatAsWeb,
+        }) { Programs = _programs };
         _proxy.Start(0);
         return Task.CompletedTask;
     }
@@ -125,6 +127,24 @@ public sealed class ProxyServerTests : IAsyncLifetime
         _chooser.Main = _chooser.KeepClear = Sample.Id(1);
         for (var i = 0; i < count * 2; i++) await using (await Tunnel("game.test")) { }
         Assert.Equal(["127.0.0.2"], _server.Sources.Distinct());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task Everything_a_game_does_stays_on_the_main_line_even_what_looks_like_a_web_page(int count)
+    {
+        _treatAsWeb = _programs.IsOn = true;
+        Lines(count);
+        _chooser.Main = _chooser.KeepClear = Sample.Id(1);
+        for (var i = 0; i < count * 2; i++) await using (await Tunnel($"site{i}.test")) { }
+        Assert.Equal(["127.0.0.2"], _server.Sources.Distinct());
+
+        _programs.IsOn = false; // the same pages in a browser
+        for (var i = 0; i < count * 2; i++) await using (await Tunnel($"site{i}.test")) { }
+        Assert.Equal(count * 2, _server.Sources.Count(s => s == "127.0.0.2"));
+        Assert.Equal(count * 4, _server.Sources.Count);
     }
 
     [Fact]

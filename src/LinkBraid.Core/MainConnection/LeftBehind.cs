@@ -12,6 +12,9 @@ public interface IOpenPrograms
 
     /// <summary>Null for a program without a window.</summary>
     string? NameOf(int programId);
+
+    /// <summary>Whether Windows knows this program as a game.</summary>
+    bool IsGame(int programId);
 }
 
 /// <summary>Finds programs that are still on another line, such as a game that was running before the main line changed. An open connection can't move.</summary>

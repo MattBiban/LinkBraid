@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using LinkBraid.Core.MainConnection;
 
 namespace LinkBraid.Core.Combining;
 
@@ -17,6 +18,9 @@ public sealed class ProxyServer(AdapterChooser chooser, Connector connector) : I
     private readonly ConcurrentDictionary<IPEndPoint, int> _carried = new();
     private Socket? _listener;
     private Task _accepting = Task.CompletedTask;
+
+    /// <summary>Tells which program a connection comes from, so games stay on the main line. Null treats every program the same.</summary>
+    public IOpenPrograms? Programs { get; init; }
 
     /// <summary>The outgoing side of every open connection, and the port of the program on this PC that it belongs to.</summary>
     public IReadOnlyDictionary<IPEndPoint, int> Carried => _carried;
@@ -110,7 +114,7 @@ public sealed class ProxyServer(AdapterChooser chooser, Connector connector) : I
         Connection connection;
         try
         {
-            connection = await connector.ConnectAsync(request.Host, request.Port, _stopping.Token);
+            connection = await connector.ConnectAsync(request.Host, request.Port, IsGame(client), _stopping.Token);
         }
         catch (ProxyException refused)
         {
@@ -140,6 +144,12 @@ public sealed class ProxyServer(AdapterChooser chooser, Connector connector) : I
             if (outgoing is not null) _carried.TryRemove(outgoing, out _);
             if (connection.Assignment is { } assignment) chooser.Closed(assignment, Connector.Now);
         }
+    }
+
+    private bool IsGame(Socket client)
+    {
+        if (Programs is null || client.RemoteEndPoint is not IPEndPoint { Port: var port }) return false;
+        return Programs.Read().FirstOrDefault(c => c.From.Port == port && IPAddress.IsLoopback(c.From.Address)) is { } own && Programs.IsGame(own.ProgramId);
     }
 
     private static async Task RelayAsync(Socket client, Socket server, CancellationToken cancel)

@@ -24,6 +24,9 @@ public sealed class Connector(AdapterChooser chooser)
     /// <summary>Addresses that must be reached directly, such as the router page or a printer.</summary>
     public Func<IPAddress, bool> IsLocal { get; init; } = IsHomeAddress;
 
+    /// <summary>Whether a port carries browsing and downloads.</summary>
+    public Func<int, bool> IsWeb { get; init; } = IsWebPort;
+
     /// <summary>The proxy's own port, so it never connects to itself in a circle.</summary>
     internal int OwnPort { get; set; }
 
@@ -37,14 +40,15 @@ public sealed class Connector(AdapterChooser chooser)
         if (_lines.TryRemove(line, out var source)) source.Cancel();
     }
 
-    internal async Task<Connection> ConnectAsync(string host, int port, CancellationToken cancel)
+    /// <param name="isGame">Keeps it on the main line, whatever the port.</param>
+    internal async Task<Connection> ConnectAsync(string host, int port, bool isGame, CancellationToken cancel)
     {
         var addresses = await ResolveAsync(host, cancel);
         if (addresses.Any(IPAddress.IsLoopback) && port == OwnPort) throw new ProxyException("The proxy cannot connect to itself.");
         if (addresses.Any(IsLocal)) return await ConnectDirectlyAsync(addresses, port, cancel);
 
-        // Some games log in through the Windows proxy. They belong on the main line, not where the downloads go.
-        var onMain = !IsWebPort(port);
+        // Some games use the Windows proxy. They belong on the main line, not where the downloads go.
+        var onMain = isGame || !IsWeb(port);
         if (onMain && chooser.Main is { } main && !chooser.Lines.Any(l => l.Id == main)) return await ConnectDirectlyAsync(addresses, port, cancel);
 
         Guid? failed = null;

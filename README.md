@@ -81,7 +81,7 @@ Measured on one PC with a cable and WiFi:
 
 <img src="docs/gaming.png" width="760" alt="LinkBraid in Gaming mode: Ethernet runs alone and is marked Kept clear for games, while Wi-Fi and the phone are braided together">
 
-Games and calls stay on the main line, with TCP and UDP. Browsing and downloads that follow the Windows proxy setting use the other lines. Programs that ignore that setting, such as many game launchers, still download over the main line.
+Games and calls stay on the main line, with TCP and UDP. LinkBraid recognises a game by Windows' own list of the games on your PC. Browsing and downloads that follow the Windows proxy setting use the other lines. Programs that ignore that setting, such as many game launchers, still download over the main line.
 
 A game that is already running can't change lines. If it is still on another one, LinkBraid tells you. Log out and in again, or restart the game, to move it.
 

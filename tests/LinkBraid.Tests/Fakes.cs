@@ -1,5 +1,6 @@
 using LinkBraid.Core.MainConnection;
 using LinkBraid.Core.Restoring;
+using LinkBraid.Core.Windows;
 
 namespace LinkBraid.Tests;
 
@@ -43,6 +44,23 @@ internal sealed class FakePrograms : IOpenPrograms
     public IReadOnlyList<OpenConnection> Open { get; set; } = [];
     public IReadOnlyList<OpenConnection> Read() => Open;
     public string? NameOf(int programId) => "Game";
+    public int Asked { get; private set; }
+
+    public bool IsGame(int programId)
+    {
+        Asked++;
+        return false;
+    }
+}
+
+/// <summary>The real connections of this PC, where the test itself is the game.</summary>
+internal sealed class ThisIsAGame : IOpenPrograms
+{
+    private readonly OpenPrograms _real = new();
+    public bool IsOn { get; set; }
+    public IReadOnlyList<OpenConnection> Read() => _real.Read();
+    public string? NameOf(int programId) => null;
+    public bool IsGame(int programId) => IsOn && programId == Environment.ProcessId;
 }
 
 /// <summary>A window thread that is busy: work handed to it never runs.</summary>

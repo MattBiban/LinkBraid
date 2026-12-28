@@ -22,6 +22,6 @@ Cloudflare, Google, GitHub, Microsoft and Ookla then see your IP address, as wit
 
 **While Combine is on,** your browser and other programs that follow the Windows proxy setting go through LinkBraid on your own PC. It passes their connections on and keeps a site's name in memory for as long as it needs it to stay on one connection. HTTPS stays encrypted, so LinkBraid can't read what is inside. Its proxy listens on `127.0.0.1` only and can't be reached from the network.
 
-**In Gaming mode,** LinkBraid looks every few seconds at which programs on your PC have connections open, and over which line. It uses this only to tell you when a game is still on the wrong line. It is neither saved nor sent.
+**To keep games on your main line,** LinkBraid looks at which program opens a connection through it, and whether Windows lists that program as a game. In Gaming mode it also looks every few seconds at which programs have connections open, and over which line, to tell you when a game is on the wrong one. This is neither saved nor sent.
 
 Your settings are in `%LOCALAPPDATA%\LinkBraid`. They hold your choices, such as the connections you ticked and any sites you listed under **Always on one connection**, and the name of your last WiFi network, so LinkBraid can connect to it again. They stay on your PC.

@@ -45,8 +45,8 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
     /// <summary>Tests which line has the steadiest ping. Also returns that line's normal ping.</summary>
     public Func<IReadOnlyList<Line>, CancellationToken, Task<(Guid? Line, double NormalPing)>>? FindSteadiest { get; init; }
 
-    /// <summary>Shows in Gaming mode which programs are still on another line. Null leaves that out.</summary>
-    public IOpenPrograms? Programs { get; init; }
+    /// <summary>Tells games from other programs, so they stay on the main line, and shows in Gaming mode when one is still on another. Null leaves both out.</summary>
+    public IOpenPrograms? Programs { get; init => _combiner.Programs = field = value; }
 
     /// <summary>Pairs of lines that lead to the same internet line.</summary>
     public IReadOnlyList<(Guid First, Guid Second)> SharedLines { get; set; } = [];

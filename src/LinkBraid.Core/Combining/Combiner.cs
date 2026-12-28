@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Net;
+using LinkBraid.Core.MainConnection;
 
 namespace LinkBraid.Core.Combining;
 
@@ -16,6 +17,10 @@ public sealed class Combiner
     public event Action<Guid>? LineClosed;
 
     public AdapterChooser Chooser { get; } = new();
+
+    /// <inheritdoc cref="ProxyServer.Programs"/>
+    public IOpenPrograms? Programs { get; set; }
+
     public bool IsRunning => _proxy is not null;
     public int Port => _proxy?.Port ?? 0;
 
@@ -25,7 +30,7 @@ public sealed class Combiner
     public int Start(int preferredPort)
     {
         if (_proxy is not null) return _proxy.Port;
-        var proxy = new ProxyServer(Chooser, _connector);
+        var proxy = new ProxyServer(Chooser, _connector) { Programs = Programs };
         proxy.Start(preferredPort);
         _proxy = proxy;
         return proxy.Port;

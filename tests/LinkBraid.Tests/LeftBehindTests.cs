@@ -67,5 +67,17 @@ public class LeftBehindTests
     }
 
     [Fact]
+    public void A_program_is_a_game_when_Windows_lists_exactly_that_program()
+    {
+        var here = Environment.ProcessPath!;
+        Assert.True(new OpenPrograms(() => [@"C:\Other\Game.exe", here.ToUpperInvariant()]).IsGame(Environment.ProcessId));
+        Assert.False(new OpenPrograms(() => [@"C:\Other\" + Path.GetFileName(here)]).IsGame(Environment.ProcessId));
+        Assert.False(new OpenPrograms(() => [here]).IsGame(int.MaxValue - 3)); // it has just closed
+    }
+
+    [Fact]
+    public void Reading_the_games_that_Windows_knows_gives_full_paths() => Assert.All(KnownGames.Read(), path => Assert.True(Path.IsPathFullyQualified(path)));
+
+    [Fact]
     public void A_program_that_has_closed_has_no_name() => Assert.Null(new OpenPrograms().NameOf(int.MaxValue - 3));
 }

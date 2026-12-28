@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using LinkBraid.Core;
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
@@ -243,6 +244,22 @@ public sealed class EngineTests : IAsyncLifetime
         Run(60);
         Assert.Equal(Sample.Id(1), _engine.State.MainLine);
         Assert.Empty(_switch.Calls);
+    }
+
+    [Fact]
+    public async Task Combine_asks_whether_a_program_is_a_game()
+    {
+        Set(1);
+        Set(2);
+        Tick(1, 2);
+        Run();
+        await _engine.SetCombiningAsync(true);
+        using var client = new TcpClient(AddressFamily.InterNetwork);
+        await client.ConnectAsync(IPEndPoint.Parse(_windows.State.Server!));
+        _programs.Open = [new(7, (IPEndPoint)client.Client.LocalEndPoint!, IPEndPoint.Parse(_windows.State.Server!))];
+        await client.GetStream().WriteAsync("CONNECT 192.0.2.1:443 HTTP/1.1\r\n\r\n"u8.ToArray()); // an address that belongs to nobody
+        await client.GetStream().ReadAsync(new byte[100]).AsTask().WaitAsync(TimeSpan.FromSeconds(15));
+        Assert.Equal(1, _programs.Asked);
     }
 
     [Fact]
