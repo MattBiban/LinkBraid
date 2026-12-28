@@ -93,7 +93,9 @@ internal sealed class PretendSpeedProgram : ISpeedProgram
 
         var line = int.Parse(arguments.First(a => a.StartsWith("--ip=", StringComparison.Ordinal)).Split('.')[^1], CultureInfo.InvariantCulture);
         var (down, up) = (12_000_000 / line, 2_500_000 / line);
-        yield return """{"type":"testStart","server":{"id":1,"name":"Sample Net","location":"Harbour"}}""";
+        yield return arguments.Contains("--server-id=2")
+            ? """{"type":"testStart","server":{"id":2,"name":"Example Telecom","location":"Old Town"}}"""
+            : """{"type":"testStart","server":{"id":1,"name":"Sample Net","location":"Harbour"}}""";
         yield return $$$"""{"type":"ping","ping":{"latency":{{{line * 4}}}}}""";
         foreach (var (step, speed) in new[] { ("download", down), ("upload", up) })
         {

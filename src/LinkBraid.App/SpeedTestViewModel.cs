@@ -10,6 +10,8 @@ namespace LinkBraid.App;
 /// <summary>Ookla's speed test on every ticked line at the same time, so the total is what they really reach together.</summary>
 public sealed partial class SpeedTestViewModel(ISpeedProgram program, SettingsStore settings, Func<EngineState> state) : ObservableObject
 {
+    private const string Choose = "Choose a server or keep the nearest one. The test uses every ticked line at the same time for about half a minute, so pause games and calls first.";
+    private const string Searching = "Looking for servers near you…", NoProgram = "Speedtest could not be downloaded from Ookla. Check your internet connection and try again.";
     private const string ServersDiffer = "The result depends on the server, so compare a few.";
     private static readonly SpeedServer Nearest = new(0, "Nearest server");
 
@@ -32,7 +34,11 @@ public sealed partial class SpeedTestViewModel(ISpeedProgram program, SettingsSt
     [NotifyPropertyChangedFor(nameof(ButtonText), nameof(CanChooseServer))]
     public partial bool IsRunning { get; set; }
 
-    [ObservableProperty] public partial string Status { get; set; } = "Tests every ticked line at the same time, for about half a minute. Pause games and calls first.";
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartOrStopCommand))]
+    private partial bool IsSearching { get; set; }
+
+    [ObservableProperty] public partial string Status { get; set; } = settings.Current.AcceptedOoklaTerms ? Choose : "It tests every ticked line at the same time, with a server you choose.";
     [ObservableProperty] public partial string TotalDown { get; set; } = "–";
     [ObservableProperty] public partial string TotalUp { get; set; } = "–";
     [ObservableProperty] public partial bool HasTotal { get; set; }
@@ -45,16 +51,26 @@ public sealed partial class SpeedTestViewModel(ISpeedProgram program, SettingsSt
 
     public bool HasAccepted => !NeedsTerms;
     public bool CanChooseServer => HasAccepted && !IsRunning;
-    public string ButtonText => IsRunning ? "Stop" : NeedsTerms ? "Accept and start" : "Start test";
+    public string ButtonText => IsRunning ? "Stop" : NeedsTerms ? "Accept" : "Start test";
 
     internal void Stop() => _stop?.Cancel();
 
-    [RelayCommand(AllowConcurrentExecutions = true)] // the same button stops it
+    private bool CanStartOrStop => !IsSearching;
+
+    [RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanStartOrStop))] // the same button stops it
     private async Task StartOrStopAsync()
     {
         if (_stop is not null)
         {
             Stop();
+            return;
+        }
+
+        if (NeedsTerms)
+        {
+            settings.Update(s => s with { AcceptedOoklaTerms = true });
+            foreach (var name in new[] { nameof(NeedsTerms), nameof(HasAccepted), nameof(CanChooseServer), nameof(ButtonText) }) OnPropertyChanged(name);
+            await FindServersCommand.ExecuteAsync(null); // the user chooses one of them, and then starts the test
             return;
         }
 
@@ -66,13 +82,6 @@ public sealed partial class SpeedTestViewModel(ISpeedProgram program, SettingsSt
         }
 
         if (Question(lines) is { Length: > 0 } question && !Confirm(question)) return;
-        if (NeedsTerms)
-        {
-            settings.Update(s => s with { AcceptedOoklaTerms = true });
-            OnPropertyChanged(nameof(NeedsTerms));
-            OnPropertyChanged(nameof(HasAccepted));
-        }
-
         using var stop = _stop = new CancellationTokenSource();
         IsRunning = true;
         try
@@ -91,12 +100,25 @@ public sealed partial class SpeedTestViewModel(ISpeedProgram program, SettingsSt
         }
     }
 
-    /// <summary>Asks once, when the list is opened for the first time.</summary>
+    /// <summary>Asks after the terms are accepted, and later when the list is opened for the first time.</summary>
     [RelayCommand]
     private async Task FindServersAsync()
     {
-        if (NeedsTerms || Servers.Count > 1 || !program.IsReady && !await program.GetAsync(default)) return;
-        foreach (var server in await _tester.FindServersAsync(default)) Servers.Add(server);
+        if (NeedsTerms || IsSearching || Servers.Count > 1) return;
+        IsSearching = true;
+        var before = Status;
+        Status = Searching;
+        var isReady = program.IsReady || await program.GetAsync(default);
+        if (isReady)
+        {
+            foreach (var server in await _tester.FindServersAsync(default)) Servers.Add(server);
+        }
+
+        IsSearching = false;
+        Status = !isReady ? NoProgram
+            : Servers.Count == 1 ? "The list of servers did not load. Open it to try again, or test with the nearest one."
+            : Rows.Count > 0 ? before
+            : Choose;
     }
 
     [RelayCommand]
@@ -110,7 +132,7 @@ public sealed partial class SpeedTestViewModel(ISpeedProgram program, SettingsSt
             Status = "Getting Speedtest from Ookla…";
             if (!await program.GetAsync(cancel))
             {
-                Status = "Speedtest could not be downloaded from Ookla. Check your internet connection and try again.";
+                Status = NoProgram;
                 return;
             }
         }

@@ -440,7 +440,7 @@
 
                                 <!-- Before the first test -->
                                 <TextBlock Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding NeedsTerms, Mode=OneWay, Converter={StaticResource VisibleIf}}">
-                                    <Run Text="This runs Ookla's own Speedtest program. LinkBraid downloads it from Ookla the first time (1 MB). Ookla then gets your IP address, a number for this PC, your Windows version and the results, and may share them, for example with internet providers. By starting you accept Ookla's" />
+                                    <Run Text="This runs Ookla's own Speedtest program, which LinkBraid downloads from Ookla when you accept (1 MB). Ookla then gets your IP address, a number for this PC, your Windows version and the results, and may share them, for example with internet providers. By pressing Accept you agree to Ookla's" />
                                     <Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="https://www.speedtest.net/about/eula">licence</Hyperlink><Run Text="," />
                                     <Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="https://www.speedtest.net/about/terms">terms</Hyperlink>
                                     <Run Text="and" />

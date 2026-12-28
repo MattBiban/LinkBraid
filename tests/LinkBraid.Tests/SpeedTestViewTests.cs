@@ -66,15 +66,90 @@ public sealed class SpeedTestViewTests : IDisposable
         _settings.Update(s => s with { AcceptedOoklaTerms = false });
         _ookla.IsReady = false;
         var view = View();
-        Assert.Equal((true, "Accept and start"), (view.NeedsTerms, view.ButtonText));
+        Assert.Equal((true, "Accept"), (view.NeedsTerms, view.ButtonText));
         await view.FindServersCommand.ExecuteAsync(null);
         Assert.Equal((0, 0), (_ookla.Gets, _ookla.Started.Count));
-
-        await view.StartOrStopCommand.ExecuteAsync(null);
-        Assert.Equal((1, 2), (_ookla.Gets, _ookla.Started.Count));
-        Assert.True(_settings.Current.AcceptedOoklaTerms);
-        Assert.Equal((false, "Start test"), (view.NeedsTerms, view.ButtonText));
     }
+
+    [Fact]
+    public async Task Accepting_gets_the_servers_and_leaves_the_start_to_the_user()
+    {
+        _settings.Update(s => s with { AcceptedOoklaTerms = false });
+        _ookla.IsReady = false;
+        _ookla.Says = Servers;
+        var view = View();
+        await view.StartOrStopCommand.ExecuteAsync(null);
+        Assert.True(_settings.Current.AcceptedOoklaTerms);
+        Assert.Equal(1, _ookla.Gets);
+        Assert.Contains("--servers", _ookla.Started.Single()); // and no test
+        Assert.Equal((false, true, "Start test"), (view.NeedsTerms, view.CanChooseServer, view.ButtonText));
+        Assert.Equal(["Nearest server", "Alfa, Port"], view.Servers.Select(s => s.Name));
+        Assert.Contains("Choose a server", view.Status);
+        Assert.Empty(view.Rows);
+
+        view.Server = view.Servers[1];
+        await view.StartOrStopCommand.ExecuteAsync(null);
+        Assert.Equal(3, _ookla.Started.Count);
+        Assert.All(_ookla.Started.Skip(1), a => Assert.Contains("--server-id=9", a));
+    }
+
+    [Fact]
+    public async Task Accepting_without_internet_says_so_and_the_list_can_be_tried_again()
+    {
+        _settings.Update(s => s with { AcceptedOoklaTerms = false });
+        (_ookla.IsReady, _ookla.CanGet) = (false, false);
+        _ookla.Says = Servers;
+        var view = View();
+        await view.StartOrStopCommand.ExecuteAsync(null);
+        Assert.Contains("could not be downloaded", view.Status);
+        _ookla.CanGet = true;
+        await view.FindServersCommand.ExecuteAsync(null);
+        Assert.Equal(2, view.Servers.Count);
+        Assert.Contains("Choose a server", view.Status);
+    }
+
+    [Fact]
+    public async Task While_the_servers_load_nothing_starts_twice()
+    {
+        _settings.Update(s => s with { AcceptedOoklaTerms = false });
+        _ookla.Says = Servers;
+        _ookla.Hold = new();
+        var view = View();
+        var accepting = view.StartOrStopCommand.ExecuteAsync(null);
+        Assert.False(view.StartOrStopCommand.CanExecute(null));
+        var opening = view.FindServersCommand.ExecuteAsync(null);
+        _ookla.Hold.SetResult();
+        await Task.WhenAll(accepting, opening);
+        Assert.Single(_ookla.Started);
+        Assert.Equal(2, view.Servers.Count);
+        Assert.True(view.StartOrStopCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_list_that_does_not_load_is_explained_and_can_be_tried_again()
+    {
+        _ookla.Says = _ => [];
+        var view = View();
+        await view.FindServersCommand.ExecuteAsync(null);
+        Assert.Contains("did not load", view.Status);
+        _ookla.Says = Servers;
+        await view.FindServersCommand.ExecuteAsync(null);
+        Assert.Equal(2, view.Servers.Count);
+    }
+
+    [Fact]
+    public async Task Opening_the_list_after_a_test_keeps_its_result()
+    {
+        _ookla.Says = Servers;
+        var view = View();
+        await view.StartOrStopCommand.ExecuteAsync(null);
+        var status = view.Status;
+        await view.FindServersCommand.ExecuteAsync(null);
+        Assert.Equal((2, status), (view.Rows.Count, view.Status));
+    }
+
+    private static string[] Servers(string arguments) => arguments.Contains("--servers")
+        ? ["{\"type\":\"serverList\",\"servers\":[{\"id\":9,\"name\":\"Alfa\",\"location\":\"Port\"}]}"] : [FakeSpeedProgram.Result];
 
     [Fact]
     public async Task Says_so_when_Ooklas_program_cannot_be_downloaded()
@@ -156,7 +231,7 @@ public sealed class SpeedTestViewTests : IDisposable
     [Fact]
     public async Task Servers_are_only_asked_for_once_and_the_chosen_one_is_used()
     {
-        _ookla.Says = arguments => arguments.Contains("--servers") ? ["""{"type":"serverList","servers":[{"id":9,"name":"Alfa","location":"Port"}]}"""] : [FakeSpeedProgram.Result];
+        _ookla.Says = Servers;
         var view = View();
         await view.FindServersCommand.ExecuteAsync(null);
         await view.FindServersCommand.ExecuteAsync(null);

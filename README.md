@@ -87,9 +87,9 @@ Games and calls stay on the main line, and everything that follows the Windows p
 
 <img src="docs/speedtest.png" width="760" alt="A maximized LinkBraid window: the live graph on the left, and on the right a finished speed test with the speed of Ethernet, Wi-Fi and both together">
 
-Press **Start test** under **Speed test by Ookla**. It tests every ticked line at the same time for about half a minute, so the total is what your lines really reach together. The result depends on the server, so pick a few from the list and compare.
+Under **Speed test by Ookla**, choose a server near you or keep the nearest one, then press **Start test**. It tests every ticked line at the same time for about half a minute, so the total is what your lines really reach together. The result depends on the server, so compare a few.
 
-- The test is Ookla's own program. LinkBraid downloads it from Ookla the first time, after you accept Ookla's terms. They allow personal, non-commercial use only.
+- The test is Ookla's own program. LinkBraid downloads it from Ookla once you accept Ookla's terms. They allow personal, non-commercial use only.
 - Ookla gets your IP address and the results, see [Privacy](docs/PRIVACY.md).
 - On a fast line, one test can use more than 1 GB. LinkBraid asks first when a line may use mobile data.
 

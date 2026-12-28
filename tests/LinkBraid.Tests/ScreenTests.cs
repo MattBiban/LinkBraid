@@ -55,6 +55,7 @@ public class ScreenTests
     private static void Open(SettingsStore settings)
     {
         EngineState? shown = null;
+        settings.Update(s => s with { AcceptedOoklaTerms = true });
         var speedTest = new SpeedTestViewModel(new FakeSpeedProgram(), settings, () => shown!);
         var view = new MainViewModel(settings, _ => true) { SpeedTest = speedTest };
         Line[] lines =
