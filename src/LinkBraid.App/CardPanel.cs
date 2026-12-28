@@ -7,7 +7,7 @@ namespace LinkBraid.App;
 public sealed class CardPanel : Panel
 {
     private const double MinCardWidth = 270;
-    private const double MaxCardWidth = 612; // two of them fill the widest page
+    private const double MaxCardWidth = 676; // two of them fill the widest single column
     private const double Gap = 12;
 
     protected override Size MeasureOverride(Size available)

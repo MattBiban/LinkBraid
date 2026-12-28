@@ -8,6 +8,7 @@ using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
 using LinkBraid.Core.MainConnection;
 using LinkBraid.Core.Restoring;
+using LinkBraid.Core.SpeedTesting;
 using LinkBraid.Core.Updating;
 
 namespace LinkBraid.App;
@@ -28,6 +29,7 @@ public partial class App : Application
     private MainWindow _window = null!;
     private TrayIcon? _tray;
     private UpdatesViewModel _updates = null!;
+    private SpeedTestViewModel _speedTest = null!;
     private string? _updateToldInTray;
     private bool _isQuitting;
 
@@ -112,7 +114,13 @@ public partial class App : Application
             Disturbs = () => _engine.State is { IsCombining: true } or { IsGaming: true },
             Confirm = _window.Confirm,
         };
-        _view = new MainViewModel(_settings, _window.Confirm, _engine) { ConnectWiFi = ConnectWiFi, Updates = _updates };
+        _speedTest = new SpeedTestViewModel(IsSample ? new PretendSpeedProgram() : new OoklaProgram(Path.Combine(folder, "speedtest")), _settings, () => _engine.State)
+        {
+            Confirm = _window.Confirm,
+            TellBusy = busy => _engine.IsSpeedTesting = busy,
+            ColourOf = line => _view.Graph.ColourOf(line),
+        };
+        _view = new MainViewModel(_settings, _window.Confirm, _engine) { ConnectWiFi = ConnectWiFi, Updates = _updates, SpeedTest = _speedTest };
         _window.DataContext = _view;
         _window.OpenSettings = () => new SettingsWindow { Owner = _window, DataContext = new SettingsViewModel(_settings, UsePingTargetAsync) { UseLook = ThemeColours.Use, Updates = _updates } }.ShowDialog();
         _window.Closing += (_, e) =>
@@ -225,6 +233,7 @@ public partial class App : Application
     {
         if (_isQuitting) return;
         _isQuitting = true;
+        _speedTest.Stop();
         _tray?.Dispose();
         _window.Close();
         StopEngine();

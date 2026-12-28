@@ -1,8 +1,11 @@
+using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using LinkBraid.Core.Adapters;
 using LinkBraid.Core.Health;
 using LinkBraid.Core.MainConnection;
 using LinkBraid.Core.Restoring;
+using LinkBraid.Core.SpeedTesting;
 
 namespace LinkBraid.App;
 
@@ -69,6 +72,40 @@ internal sealed class SampleLines(int count) : IAdapterSource, ILineProber
         IsUsb = kind is AdapterKind.Phone or AdapterKind.Modem,
         State = state,
     };
+}
+
+/// <summary>Stands in for Ookla's program while showing sample data, with made-up speeds. Nothing is downloaded or measured.</summary>
+internal sealed class PretendSpeedProgram : ISpeedProgram
+{
+    private const int Steps = 12;
+
+    public bool IsReady => true;
+    public Task<bool> GetAsync(CancellationToken cancel) => Task.FromResult(true);
+
+    public async IAsyncEnumerable<string> RunAsync(IReadOnlyList<string> arguments, [EnumeratorCancellation] CancellationToken cancel)
+    {
+        await Task.Delay(400, cancel);
+        if (arguments.Contains("--servers"))
+        {
+            yield return """{"type":"serverList","servers":[{"id":1,"name":"Sample Net","location":"Harbour"},{"id":2,"name":"Example Telecom","location":"Old Town"}]}""";
+            yield break;
+        }
+
+        var line = int.Parse(arguments.First(a => a.StartsWith("--ip=", StringComparison.Ordinal)).Split('.')[^1], CultureInfo.InvariantCulture);
+        var (down, up) = (12_000_000 / line, 2_500_000 / line);
+        yield return """{"type":"testStart","server":{"id":1,"name":"Sample Net","location":"Harbour"}}""";
+        yield return $$$"""{"type":"ping","ping":{"latency":{{{line * 4}}}}}""";
+        foreach (var (step, speed) in new[] { ("download", down), ("upload", up) })
+        {
+            for (var i = 1; i <= Steps; i++)
+            {
+                await Task.Delay(200, cancel);
+                yield return $$$"""{"type":"{{{step}}}","{{{step}}}":{"bandwidth":{{{speed * (Steps + i) / (2 * Steps)}}},"elapsed":{{{i * 600}}},"progress":{{{((double)i / Steps).ToString(CultureInfo.InvariantCulture)}}}}}""";
+            }
+        }
+
+        yield return $$$"""{"type":"result","download":{"bandwidth":{{{down}}}},"upload":{"bandwidth":{{{up}}}}}""";
+    }
 }
 
 /// <summary>Stands in for the Windows proxy setting while showing sample data.</summary>

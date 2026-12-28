@@ -61,9 +61,30 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="OnlyWithCards" TargetType="FrameworkElement" BasedOn="{StaticResource Page}">
+        <Style x:Key="OnlyWithCards" TargetType="FrameworkElement">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Cards.Count}" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The columns of the speed test. A small window only has room for the speeds. -->
+        <Style x:Key="SpeedCell" TargetType="TextBlock" BasedOn="{StaticResource Number}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,28,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                    <Setter Property="Margin" Value="0,0,10,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="Wide" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,28,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
                     <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
             </Style.Triggers>
@@ -277,127 +298,259 @@
                         </ToggleButton.Style>
                     </ToggleButton>
                 </Grid>
-                <Grid Style="{StaticResource OnlyWithCards}">
-                    <TextBlock Text="{Binding CombineHint}" Style="{StaticResource Quiet}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16"
-                               Visibility="{Binding CombineHint, Converter={StaticResource HiddenIfEmpty}}" />
+                <Grid Style="{StaticResource Page}">
+                    <Grid Style="{StaticResource OnlyWithCards}">
+                        <TextBlock Text="{Binding CombineHint}" Style="{StaticResource Quiet}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16"
+                                   Visibility="{Binding CombineHint, Converter={StaticResource HiddenIfEmpty}}" />
+                    </Grid>
                 </Grid>
 
                 <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" TextAlignment="Center" FontSize="18" MaxWidth="420" Margin="16,8,16,24"
                            AutomationProperties.LiveSetting="Polite" Visibility="{Binding EmptyMessage, Converter={StaticResource HiddenIfEmpty}}" />
 
-                <!-- What games and calls use -->
-                <Grid Style="{StaticResource OnlyWithCards}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition />
-                        <ColumnDefinition />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Style="{StaticResource FirstColumn}">
-                        <TextBlock Text="Main connection" Style="{StaticResource Heading}" Margin="0,0,0,8" />
-                        <ComboBox ItemsSource="{Binding MainOptions}" SelectedItem="{Binding SelectedMain}" DisplayMemberPath="Name" HorizontalAlignment="Left" MinWidth="230"
-                                  PreviewMouseWheel="ScrollPageInstead" AutomationProperties.Name="Main connection" AutomationProperties.HelpText="{Binding MainStatus}" />
-                        <TextBlock Text="{Binding MainStatus}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Visibility="{Binding MainStatus, Converter={StaticResource HiddenIfEmpty}}" />
-                    </StackPanel>
-                    <StackPanel Style="{StaticResource SecondColumn}">
-                        <TextBlock Text="Gaming mode" Style="{StaticResource Heading}" Margin="0,0,0,8" />
-                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsGaming}" IsEnabled="{Binding CanGame}" HorizontalAlignment="Left" MinHeight="34"
-                                  AutomationProperties.Name="Gaming mode" AutomationProperties.HelpText="{Binding GamingHint}"
-                                  ToolTipService.ShowOnDisabled="True" ToolTipService.ShowDuration="30000"
-                                  ToolTip="Locks your main connection and sends browsing and downloads over the other lines. Traffic that ignores the proxy, such as a game launcher's download, still uses the main line." />
-                        <TextBlock Text="{Binding GamingHint}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Visibility="{Binding GamingHint, Converter={StaticResource HiddenIfEmpty}}" />
-                    </StackPanel>
-                </Grid>
-
-                <!-- The graph and what it shows -->
-                <Grid Style="{StaticResource OnlyWithCards}">
-                    <Border Style="{StaticResource Panel}" Padding="18,14,18,8" Margin="0,20,0,12" DataContext="{Binding Graph}">
-                        <StackPanel>
-                            <WrapPanel>
-                                <Border Style="{StaticResource Choices}" Margin="0,0,12,8">
-                                    <StackPanel Orientation="Horizontal" AutomationProperties.Name="What the graph shows">
-                                        <RadioButton Style="{StaticResource Choice}" Content="Download" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Download}}" />
-                                        <RadioButton Style="{StaticResource Choice}" Content="Upload" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Upload}}" />
-                                        <RadioButton Style="{StaticResource Choice}" Content="Both" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Both}}" ToolTip="Download is a solid line, upload is dashed" />
-                                        <RadioButton Style="{StaticResource Choice}" Content="Ping" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Ping}}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource Choices}" Margin="0,0,0,8">
-                                    <StackPanel Orientation="Horizontal" AutomationProperties.Name="Time shown">
-                                        <RadioButton Style="{StaticResource Choice}" Content="1 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource One}}" />
-                                        <RadioButton Style="{StaticResource Choice}" Content="5 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource Five}}" />
-                                        <RadioButton Style="{StaticResource Choice}" Content="15 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource Fifteen}}" />
-                                    </StackPanel>
-                                </Border>
-                            </WrapPanel>
-
-                            <local:SpeedGraph Height="224" Margin="0,8,0,4" Series="{Binding Series}" Minutes="{Binding Minutes, Mode=OneWay}" Unit="{Binding Unit}"
-                                              Highlighted="{Binding Highlighted}" Focusable="True" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="Speed graph" />
-
-                            <WrapPanel AutomationProperties.Name="Lines in the graph">
-                                <CheckBox IsChecked="{Binding ShowTotal}" IsEnabled="{Binding CanShowTotal}" Margin="0,0,20,0" AutomationProperties.Name="Show all lines together in the graph"
-                                          ToolTip="Speeds add up. Ping never does, because every connection uses one line." ToolTipService.ShowOnDisabled="True">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Rectangle Width="16" Height="4" RadiusX="2" RadiusY="2" Margin="0,1,7,0" Fill="{DynamicResource Ink}" />
-                                        <TextBlock Text="All lines together" />
-                                    </StackPanel>
-                                </CheckBox>
-                                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsShown}" Margin="0,0,20,0" AutomationProperties.Name="{Binding Name, StringFormat=Show {0} in the graph}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <local:LineKey Width="16" Height="4" Margin="0,1,7,0" Colour="{Binding Colour}" />
-                                                    <TextBlock Text="{Binding Name}" />
-                                                </StackPanel>
-                                            </CheckBox>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </WrapPanel>
+                <local:PageColumns Style="{StaticResource Page}" VisibleHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                    <!-- What games and calls use -->
+                    <Border Style="{StaticResource OnlyWithCards}">
+                    <Border Style="{StaticResource Panel}" Padding="18,14,18,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Style="{StaticResource FirstColumn}">
+                            <TextBlock Text="Main connection" Style="{StaticResource Heading}" Margin="0,0,0,8" />
+                            <ComboBox ItemsSource="{Binding MainOptions}" SelectedItem="{Binding SelectedMain}" DisplayMemberPath="Name" HorizontalAlignment="Left" MinWidth="230"
+                                      PreviewMouseWheel="ScrollPageInstead" AutomationProperties.Name="Main connection" AutomationProperties.HelpText="{Binding MainStatus}" />
+                            <TextBlock Text="{Binding MainStatus}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding MainStatus, Converter={StaticResource HiddenIfEmpty}}" />
                         </StackPanel>
+                        <StackPanel Style="{StaticResource SecondColumn}">
+                            <TextBlock Text="Gaming mode" Style="{StaticResource Heading}" Margin="0,0,0,8" />
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsGaming}" IsEnabled="{Binding CanGame}" HorizontalAlignment="Left" MinHeight="34"
+                                      AutomationProperties.Name="Gaming mode" AutomationProperties.HelpText="{Binding GamingHint}"
+                                      ToolTipService.ShowOnDisabled="True" ToolTipService.ShowDuration="30000"
+                                      ToolTip="Locks your main connection and sends browsing and downloads over the other lines. Traffic that ignores the proxy, such as a game launcher's download, still uses the main line." />
+                            <TextBlock Text="{Binding GamingHint}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding GamingHint, Converter={StaticResource HiddenIfEmpty}}" />
+                        </StackPanel>
+                    </Grid>
                     </Border>
-                </Grid>
+                    </Border>
 
-                <!-- One card per line -->
-                <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" Style="{StaticResource Page}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <local:CardPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                    <!-- The graph and what it shows -->
+                    <Grid Style="{StaticResource OnlyWithCards}" local:PageColumns.IsLeft="True">
+                        <Border Style="{StaticResource Panel}" Padding="18,14,18,8" DataContext="{Binding Graph}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <WrapPanel>
+                                    <Border Style="{StaticResource Choices}" Margin="0,0,12,8">
+                                        <StackPanel Orientation="Horizontal" AutomationProperties.Name="What the graph shows">
+                                            <RadioButton Style="{StaticResource Choice}" Content="Download" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Download}}" />
+                                            <RadioButton Style="{StaticResource Choice}" Content="Upload" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Upload}}" />
+                                            <RadioButton Style="{StaticResource Choice}" Content="Both" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Both}}" ToolTip="Download is a solid line, upload is dashed" />
+                                            <RadioButton Style="{StaticResource Choice}" Content="Ping" IsChecked="{Binding Metric, Converter={StaticResource Is}, ConverterParameter={x:Static core:GraphMetric.Ping}}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Choices}" Margin="0,0,0,8">
+                                        <StackPanel Orientation="Horizontal" AutomationProperties.Name="Time shown">
+                                            <RadioButton Style="{StaticResource Choice}" Content="1 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource One}}" />
+                                            <RadioButton Style="{StaticResource Choice}" Content="5 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource Five}}" />
+                                            <RadioButton Style="{StaticResource Choice}" Content="15 min" IsChecked="{Binding Minutes, Converter={StaticResource Is}, ConverterParameter={StaticResource Fifteen}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </WrapPanel>
 
-                <Grid Style="{StaticResource Page}">
-                    <Expander Margin="0,14,0,0">
-                        <Expander.Header>
-                            <TextBlock Text="{Binding OthersHeader}" TextTrimming="CharacterEllipsis" />
-                        </Expander.Header>
-                        <ItemsControl ItemsSource="{Binding Others}" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,5">
+                                <local:SpeedGraph Grid.Row="1" MinHeight="224" Margin="0,8,0,4" Series="{Binding Series}" Minutes="{Binding Minutes, Mode=OneWay}" Unit="{Binding Unit}"
+                                                  Highlighted="{Binding Highlighted}" Focusable="True" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="Speed graph" />
+
+                                <WrapPanel Grid.Row="2" AutomationProperties.Name="Lines in the graph">
+                                    <CheckBox IsChecked="{Binding ShowTotal}" IsEnabled="{Binding CanShowTotal}" Margin="0,0,20,0" AutomationProperties.Name="Show all lines together in the graph"
+                                              ToolTip="Speeds add up. Ping never does, because every connection uses one line." ToolTipService.ShowOnDisabled="True">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Width="16" Height="4" RadiusX="2" RadiusY="2" Margin="0,1,7,0" Fill="{DynamicResource Ink}" />
+                                            <TextBlock Text="All lines together" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsShown}" Margin="0,0,20,0" AutomationProperties.Name="{Binding Name, StringFormat=Show {0} in the graph}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <local:LineKey Width="16" Height="4" Margin="0,1,7,0" Colour="{Binding Colour}" />
+                                                        <TextBlock Text="{Binding Name}" />
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Ookla's speed test -->
+                    <Grid Style="{StaticResource OnlyWithCards}">
+                        <Border Style="{StaticResource Panel}" Padding="18,14,18,14" DataContext="{Binding SpeedTest}">
+                            <StackPanel Grid.IsSharedSizeScope="True">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Style="{StaticResource Heading}"><Run Text="Speed test" /><Run Text=" by Ookla" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                                    <DockPanel>
+                                        <DockPanel.Style>
+                                            <Style TargetType="DockPanel">
+                                                <Setter Property="Grid.Column" Value="1" />
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=local:MainWindow}}" Value="True">
+                                                        <Setter Property="Grid.Column" Value="0" />
+                                                        <Setter Property="Grid.Row" Value="1" />
+                                                        <Setter Property="Grid.ColumnSpan" Value="2" />
+                                                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                        <Setter Property="Margin" Value="0,10,0,0" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DockPanel.Style>
+                                        <Button DockPanel.Dock="Right" Content="{Binding ButtonText, Mode=OneWay}" Command="{Binding StartOrStopCommand}" MinWidth="104" MinHeight="34" FontWeight="SemiBold" />
+                                        <ComboBox ItemsSource="{Binding Servers}" SelectedItem="{Binding Server}" DisplayMemberPath="Name" IsEnabled="{Binding CanChooseServer, Mode=OneWay}" MaxWidth="320" MinWidth="170" Margin="0,0,10,0"
+                                                  DropDownOpened="ServersOpened" PreviewMouseWheel="ScrollPageInstead" AutomationProperties.Name="Server"
+                                                  Visibility="{Binding HasAccepted, Mode=OneWay, Converter={StaticResource VisibleIf}}" />
+                                    </DockPanel>
+                                </Grid>
+
+                                <!-- Before the first test -->
+                                <TextBlock Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding NeedsTerms, Mode=OneWay, Converter={StaticResource VisibleIf}}">
+                                    <Run Text="This runs Ookla's own Speedtest program. LinkBraid downloads it from Ookla the first time (1 MB). Ookla then gets your IP address, a number for this PC, your Windows version and the results, and may share them, for example with internet providers. By starting you accept Ookla's" />
+                                    <Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="https://www.speedtest.net/about/eula">licence</Hyperlink><Run Text="," />
+                                    <Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="https://www.speedtest.net/about/terms">terms</Hyperlink>
+                                    <Run Text="and" />
+                                    <Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="https://www.speedtest.net/about/privacy">privacy policy</Hyperlink><Run Text=". They allow personal, non-commercial use only." />
+                                </TextBlock>
+
+                                <ProgressBar Value="{Binding Share, Mode=OneWay}" Margin="0,14,0,0" AutomationProperties.Name="Progress of the speed test"
+                                             Visibility="{Binding IsRunning, Mode=OneWay, Converter={StaticResource VisibleIf}}" />
+
+                                <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Margin" Value="0,10,0,0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="3*" />
-                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Down" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Up" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Ping" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Note" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Description}" TextWrapping="Wrap" Margin="0,0,12,0" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Reason}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" Text="Download" Style="{StaticResource Quiet}" FontSize="12" />
+                                        <TextBlock Grid.Column="2" Text="Upload" Style="{StaticResource Quiet}" FontSize="12" />
+                                        <TextBlock Grid.Column="3" Text="Ping" Style="{StaticResource Wide}" Foreground="{DynamicResource InkSoft}" FontSize="12" />
+                                        <TextBlock Grid.Column="4" Text="Server" Style="{StaticResource Wide}" Foreground="{DynamicResource InkSoft}" FontSize="12" />
                                     </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Expander>
-                </Grid>
+                                    <Grid MinHeight="42" Visibility="{Binding HasTotal, Converter={StaticResource VisibleIf}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Down" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Up" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Ping" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Note" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Rectangle Width="18" Height="5" RadiusX="2.5" RadiusY="2.5" Margin="0,2,10,0" Fill="{DynamicResource Ink}" />
+                                            <TextBlock Text="Together" FontSize="15" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Style="{StaticResource SpeedCell}"><Run Text="{Binding TotalDown, Mode=OneWay}" FontSize="32" /><Run Text=" Mbps" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource SpeedCell}"><Run Text="{Binding TotalUp, Mode=OneWay}" FontSize="32" /><Run Text=" Mbps" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type local:SpeedRowViewModel}">
+                                                <Grid MinHeight="34">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Down" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Up" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Ping" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Note" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <DockPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                                        <local:LineKey Width="18" Height="5" Margin="0,2,10,0" VerticalAlignment="Center" Colour="{Binding Colour, Mode=OneWay}" />
+                                                        <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Mode=OneWay}" />
+                                                    </DockPanel>
+                                                    <TextBlock Grid.Column="1" Style="{StaticResource SpeedCell}"><Run Text="{Binding Down, Mode=OneWay}" FontSize="22" /><Run Text=" Mbps" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                                                    <TextBlock Grid.Column="2" Style="{StaticResource SpeedCell}"><Run Text="{Binding Up, Mode=OneWay}" FontSize="22" /><Run Text=" Mbps" FontSize="13" FontWeight="Normal" Foreground="{DynamicResource InkSoft}" /></TextBlock>
+                                                    <TextBlock Grid.Column="3" Text="{Binding Ping, Mode=OneWay}" Style="{StaticResource Wide}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Note, Mode=OneWay}" Style="{StaticResource Wide}" FontSize="13" Foreground="{DynamicResource InkSoft}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Note, Mode=OneWay}" Width="190" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource Quiet}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"
+                                           Visibility="{Binding Status, Converter={StaticResource HiddenIfEmpty}}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- One card per line -->
+                    <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" Style="{StaticResource OnlyWithCards}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <local:CardPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <Grid>
+                        <Expander>
+                            <Expander.Header>
+                                <TextBlock Text="{Binding OthersHeader}" TextTrimming="CharacterEllipsis" />
+                            </Expander.Header>
+                            <ItemsControl ItemsSource="{Binding Others}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="3*" />
+                                                <ColumnDefinition Width="2*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Description}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Reason}" Style="{StaticResource Quiet}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </Grid>
+                </local:PageColumns>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

@@ -37,7 +37,7 @@ public sealed class BraidTags : Panel
 public sealed class Braid : FrameworkElement
 {
     /// <summary>The page is never wider than this.</summary>
-    public const double MaxPageWidth = 1240;
+    public const double MaxPageWidth = 1760;
 
     private const double PageMargin = 28, Halo = 5, NoteHeight = 24;
     private const double ThinnestStrand = 2, ThickestStrand = 15, FastLineBps = 50e6;

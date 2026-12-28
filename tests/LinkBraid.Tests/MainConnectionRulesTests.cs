@@ -115,6 +115,21 @@ public class MainConnectionRulesTests
     }
 
     [Fact]
+    public void While_a_speed_test_fills_the_lines_ping_never_causes_a_switch()
+    {
+        Set(1, 20);
+        Set(2, 5);
+        _rules.IgnorePing = true;
+        Run(40);
+        Assert.Equal(1, Main);
+        _rules.IgnorePing = false; // the ten seconds start now
+        Run(9);
+        Assert.Equal(1, Main);
+        Run(5);
+        Assert.Equal(2, Main);
+    }
+
+    [Fact]
     public void Highest_ping_uses_the_slowest_line_and_leaves_the_others_free()
     {
         _choice = MainChoice.HighestPing;

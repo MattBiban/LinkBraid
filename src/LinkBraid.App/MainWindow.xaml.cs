@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel view) view.Graph.Highlighted = line;
     }
 
+    private void ServersOpened(object sender, EventArgs e) => (DataContext as MainViewModel)?.SpeedTest?.FindServersCommand.Execute(null);
+
     private void NameBoxShown(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (sender is not TextBox { IsVisible: true } box) return;

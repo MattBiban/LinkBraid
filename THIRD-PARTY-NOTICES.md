@@ -6,6 +6,9 @@ LinkBraid itself is under the MIT License, see `LICENSE`. It uses the work of ot
 |---|---|---|---|
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) 8.4.2 | Connects the window to the code | MIT, below | In the app |
 | [.NET 10](https://github.com/dotnet/runtime) | Runs the app | MIT, in `dotnet` of the installed app | Downloaded from Microsoft by the setup, only where it is missing |
+| [Speedtest CLI](https://www.speedtest.net/apps/cli) 1.3.0 by Ookla | The speed test | [Ookla's own](https://www.speedtest.net/about/eula), for personal, non-commercial use | Not part of LinkBraid. Downloaded from Ookla when you start your first speed test and accept its terms |
+
+Speedtest and Ookla are trademarks of Ookla, LLC. LinkBraid is not made, checked or supported by Ookla.
 
 ## CommunityToolkit.Mvvm
 

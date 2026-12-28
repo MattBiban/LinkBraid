@@ -54,7 +54,9 @@ public class ScreenTests
 
     private static void Open(SettingsStore settings)
     {
-        var view = new MainViewModel(settings, _ => true);
+        EngineState? shown = null;
+        var speedTest = new SpeedTestViewModel(new FakeSpeedProgram(), settings, () => shown!);
+        var view = new MainViewModel(settings, _ => true) { SpeedTest = speedTest };
         Line[] lines =
         [
             .. Enumerable.Range(1, 5).Select(n => new Line { Adapter = Sample.Adapter(n) with { IsMetered = n == 3 }, Name = $"Line {n}", State = LineState.Online, IsUsable = true, IsTicked = n < 4, PingMs = n * 3 }),
@@ -67,7 +69,12 @@ public class ScreenTests
             Notices = [new("a", NoticeKind.Info, "A message", NoticeAction.SwitchBack), new("b", NoticeKind.Warning, "A warning")],
         };
 
-        Show(new MainWindow { DataContext = view }, () => view.Show(state));
+        Show(new MainWindow { DataContext = view }, () =>
+        {
+            view.Show(shown = state);
+            speedTest.StartOrStopCommand.Execute(null);
+        });
+        Assert.Equal(3, speedTest.Rows.Count);
         Show(new SettingsWindow { DataContext = new SettingsViewModel(settings, _ => Task.FromResult("A problem")) { Updates = new(new Updater(Path.GetTempPath()), settings) } }, () => { });
     }
 

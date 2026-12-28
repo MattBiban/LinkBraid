@@ -52,6 +52,8 @@ Filename: "{app}\LinkBraid.exe"; Parameters: "--restore"; RunOnceId: "Restore"
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\dotnet"
 Type: filesandordirs; Name: "{app}\dotnet-new"
+; Ookla's program, which LinkBraid downloads for its speed test. The settings beside it stay.
+Type: filesandordirs; Name: "{localappdata}\LinkBraid\speedtest"
 ; Made for .NET, before the setup makes it itself.
 Type: dirifempty; Name: "{app}"
 

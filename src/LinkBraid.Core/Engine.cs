@@ -48,6 +48,9 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
     /// <summary>A ping target that never answers, so ping is measured to the default one.</summary>
     public string? SilentTarget { get; set; }
 
+    /// <summary>While a speed test fills the lines, ping never changes the main line.</summary>
+    public bool IsSpeedTesting { get; set; }
+
     /// <summary>The line that proxy traffic stays off in Gaming mode.</summary>
     public Guid? KeptClear => _isGaming ? WindowsLine(_lines, null)?.Id : null;
 
@@ -61,6 +64,7 @@ public sealed class Engine(SettingsStore settings, SystemProxySwitch systemProxy
             _lines = lines = [.. lines.Select(l => l with { IsTicked = current.Ticked.Contains(l.Id) })];
 
             var candidates = lines.Where(l => l.IsTicked).Select(l => new MainCandidate(l.Id, l.IsUsable, l.PingMs, l.State == LineState.Checking)).ToList();
+            _rules.IgnorePing = IsSpeedTesting;
             var decision = _rules.Update(now, candidates, current.Ticked.Contains, current.Main, _isGaming, WindowsLine(lines, null)?.Id);
             if (decision.Change != MainChange.None && _isGaming) Watch(null);
 

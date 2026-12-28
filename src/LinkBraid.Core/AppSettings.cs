@@ -22,6 +22,9 @@ public sealed record AppSettings
     public GraphChoices Graph { get; init => field = value ?? new(); } = new();
     public Look Look { get; init; }
     public bool LookForUpdates { get; init; } = true;
+
+    /// <summary>For the speed test. Ookla's program is not downloaded or started before.</summary>
+    public bool AcceptedOoklaTerms { get; init; }
 }
 
 /// <summary>Keeps the settings in memory and saves every change. A file that cannot be read starts fresh.</summary>

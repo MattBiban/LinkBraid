@@ -12,9 +12,13 @@ LinkBraid contacts other computers only for this:
 | Shortly after every start and then once a day, or once an hour while GitHub doesn't answer | GitHub | To ask for the number of the newest version | Yes, with **Look for updates once a day** in the settings |
 | You press **Look for an update** | GitHub | The same, at once | Don't press it |
 | You press **Update now** | GitHub | To download the new version | Don't press it |
+| You start a speed test for the first time | Ookla | To download its Speedtest program (1 MB) | Don't start one |
+| You start a speed test, or open its list of servers | Ookla and the test server, often run by an internet provider | To measure your speed. See below | Don't start one |
 | The setup runs on a PC without .NET 10 | Microsoft | To download it | Install it yourself first |
 
-Cloudflare, Google, GitHub and Microsoft then see your IP address, as with any website. LinkBraid adds nothing about you, at most its own name.
+Cloudflare, Google, GitHub, Microsoft and Ookla then see your IP address, as with any website. LinkBraid adds nothing about you, at most its own name.
+
+**The speed test** is Ookla's own program, and LinkBraid starts it only after you accept Ookla's terms in the window. It sends Ookla your IP address, a number for your PC, your Windows version and the results. Ookla may share them, for example with internet providers. Its [privacy policy](https://www.speedtest.net/about/privacy) applies. LinkBraid itself keeps the results only until you close it. Ookla's program keeps a small settings file in `%APPDATA%\Ookla`, which stays when you uninstall LinkBraid.
 
 **While Combine is on,** your browser and other programs that follow the Windows proxy setting go through LinkBraid on your own PC. It passes their connections on and keeps a site's name in memory for as long as it needs it to stay on one connection. HTTPS stays encrypted, so LinkBraid can't read what is inside. Its proxy listens on `127.0.0.1` only and can't be reached from the network.
 

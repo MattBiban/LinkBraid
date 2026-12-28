@@ -34,6 +34,9 @@ public sealed class MainConnectionRules
     /// <summary>In Gaming mode the return is offered as a button, because the game may be on the other line by now.</summary>
     public bool CanSwitchBack { get; private set; }
 
+    /// <summary>A speed test fills the lines, so for now their ping is no reason to switch.</summary>
+    public bool IgnorePing { get; set; }
+
     public void SwitchBack() => _switchBack = true;
 
     /// <summary>Makes a line main at the next update, for the result of the steadiness test.</summary>
@@ -116,6 +119,12 @@ public sealed class MainConnectionRules
 
     private MainDecision FollowPing(TimeSpan now, List<MainCandidate> usable, MainCandidate main, MainChoice choice)
     {
+        if (IgnorePing)
+        {
+            _betterSince.Clear();
+            return default;
+        }
+
         foreach (var line in usable)
         {
             if (line.Id != main.Id && Advantage(line, main, choice) >= ClearlyBetterMs) _betterSince.TryAdd(line.Id, now);

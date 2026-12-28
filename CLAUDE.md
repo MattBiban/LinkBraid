@@ -14,6 +14,7 @@ Windows app (C#, .NET 10, WPF) that shares internet traffic across two or more c
 - No drivers, packet capture or virtual adapters in this version.
 - Never save visited sites or send any data out. `docs/PRIVACY.md` lists every connection the app and the setup make: add none without asking, and keep it true.
 - Do not disable adapters, change DNS, firewall or WiFi profiles, or add TCP or registry "gaming tweaks".
+- Ookla's Speedtest program is never part of the repo or the setup, and is not downloaded or started before the user accepts Ookla's terms in the window.
 - Never promise more speed than is real: one connection uses one line, and ping is never combined.
 - Ask before installing software or adding NuGet packages other than `CommunityToolkit.Mvvm` and the xUnit template's own.
 - Quote every path: the user folder contains an apostrophe.

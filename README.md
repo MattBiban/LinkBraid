@@ -16,7 +16,7 @@ A small, free and open-source Windows app that shares your traffic across Ethern
 
 <sub>Shown with sample data.</sub>
 
-[Install](#install) · [How to use it](#how-to-use-it) · [What to expect](#what-to-expect) · [Gaming mode](#gaming-mode) · [Fixing problems](#fixing-problems) · [Build it yourself](#build-it-yourself)
+[Install](#install) · [How to use it](#how-to-use-it) · [What to expect](#what-to-expect) · [Gaming mode](#gaming-mode) · [Speed test](#speed-test) · [Fixing problems](#fixing-problems) · [Build it yourself](#build-it-yourself)
 
 </div>
 
@@ -27,6 +27,7 @@ A small, free and open-source Windows app that shares your traffic across Ethern
 - **Main connection.** Choose which line games and calls use, or let LinkBraid pick by ping.
 - **Gaming mode.** Locks your main line and moves browsing and downloads to the others, so a download does not raise your ping.
 - **Shows everything.** Live speed, ping and packet loss for every line, with a graph of the last 1, 5 or 15 minutes.
+- **Speed test.** Runs Ookla's Speedtest on every line at the same time, with a server near you, and shows each line and the total.
 - **Any number of lines.** Plug in a phone or USB adapter and it appears by itself, unticked until you say so.
 
 ## Install
@@ -82,6 +83,18 @@ Measured on one PC with a cable and WiFi:
 
 Games and calls stay on the main line, and everything that follows the Windows proxy setting uses the others. Programs that ignore that setting, such as many game launchers, still download over the main line.
 
+## Speed test
+
+<img src="docs/speedtest.png" width="760" alt="A maximized LinkBraid window: the live graph on the left, and on the right a finished speed test with the speed of Ethernet, Wi-Fi and both together">
+
+Press **Start test** under **Speed test by Ookla**. It tests every ticked line at the same time for about half a minute, so the total is what your lines really reach together. The result depends on the server, so pick a few from the list and compare.
+
+- The test is Ookla's own program. LinkBraid downloads it from Ookla the first time, after you accept Ookla's terms. They allow personal, non-commercial use only.
+- Ookla gets your IP address and the results, see [Privacy](docs/PRIVACY.md).
+- On a fast line, one test can use more than 1 GB. LinkBraid asks first when a line may use mobile data.
+
+LinkBraid is not made or supported by Ookla.
+
 ## What it changes on your PC
 
 LinkBraid changes two Windows settings, and only when you ask it to:
@@ -91,7 +104,7 @@ LinkBraid changes two Windows settings, and only when you ask it to:
 
 The old values are saved before every change. They come back when you turn the feature off or quit, and also after a crash, a force-close or a restart. If something ever looks wrong, [put them back by hand](#fixing-problems).
 
-There are no drivers, no packet capture and no virtual adapters. The sites you visit are never saved. LinkBraid itself only sends ping checks, looks up your public IP address and asks GitHub for a newer version. [Privacy](docs/PRIVACY.md) lists every connection it makes.
+There are no drivers, no packet capture and no virtual adapters. The sites you visit are never saved. LinkBraid itself only sends ping checks, looks up your public IP address, asks GitHub for a newer version and runs a speed test when you start one. [Privacy](docs/PRIVACY.md) lists every connection it makes.
 
 ## Fixing problems
 
@@ -108,7 +121,7 @@ There are no drivers, no packet capture and no virtual adapters. The sites you v
 
 Remove LinkBraid under **Windows Settings > Apps**. It closes first and puts your Windows settings back.
 
-Your own settings stay in `%LOCALAPPDATA%\LinkBraid`. Delete that folder if you don't want them any more.
+This also removes Ookla's program, if you used the speed test. Your own settings stay in `%LOCALAPPDATA%\LinkBraid`. Delete that folder if you don't want them any more.
 
 ## Limits
 
@@ -142,4 +155,4 @@ Bug reports and pull requests are welcome. Please say which Windows version and 
 
 ## Licence
 
-[MIT](LICENSE). Use it, change it and share it, also commercially. The software LinkBraid builds on is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE). Use it, change it and share it, also commercially. That doesn't cover Ookla's speed test, which has its own terms. The software LinkBraid builds on is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

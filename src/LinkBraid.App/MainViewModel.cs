@@ -38,6 +38,9 @@ public sealed partial class MainViewModel(SettingsStore settings, Func<string, b
         }
     }
 
+    /// <summary>Set by the app.</summary>
+    public SpeedTestViewModel? SpeedTest { get; init; }
+
     /// <summary>For example "v1.2.0".</summary>
     public string Version { get; } = $"v{Updater.ThisVersion}";
 

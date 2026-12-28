@@ -178,6 +178,26 @@
         </Setter>
     </Style>
 
+    <Style TargetType="ProgressBar">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Rectangle x:Name="PART_Track" RadiusX="2" RadiusY="2" Fill="{DynamicResource Edge}" />
+                        <Rectangle x:Name="PART_Indicator" RadiusX="2" RadiusY="2" Fill="{DynamicResource Ink}" HorizontalAlignment="Left" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Hyperlink">
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+
     <!-- One choice in a row of choices, such as Download / Upload / Both / Ping -->
 
     <Style x:Key="Choices" TargetType="Border">

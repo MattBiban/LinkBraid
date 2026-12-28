@@ -36,7 +36,7 @@ public class WindowsAdapterSourceTests
             Assert.Equal(expected.OperationalStatus == OperationalStatus.Up, adapter.State == AdapterState.Connected);
             var gateway = expected.GetIPProperties().GatewayAddresses.FirstOrDefault(g => g.Address.AddressFamily == AddressFamily.InterNetwork)?.Address;
             Assert.Equal(gateway, adapter.Gateway);
-            if (gateway is null) continue;
+            if (gateway is null || adapter.State != AdapterState.Connected) continue; // WiFi keeps its old gateway for a while after it drops
             Assert.True(adapter.CanHaveInternet);
             Assert.Contains(adapter.Address, expected.GetIPProperties().UnicastAddresses.Select(u => u.Address));
         }

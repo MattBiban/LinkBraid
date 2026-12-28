@@ -77,10 +77,12 @@ Confirm-That 'shows its window on that too' ((Wait-Until { (Get-App).Count -and 
 $null = (Get-App)[0].CloseMainWindow(); $null = Wait-Until { (Get-App).Count -eq 0 }
 New-Item -ItemType Directory $data -Force | Out-Null
 [IO.File]::WriteAllText("$data\restore.json", '{"Proxy":{"Flags":1,"Server":null,"Bypass":null,"AutoConfigUrl":null},"OurProxy":"127.0.0.1:9","Metrics":[],"Owner":0}')
+New-Item -ItemType Directory "$data\speedtest" -Force | Out-Null; [IO.File]::WriteAllText("$data\speedtest\speedtest.exe", 'pretend')
+[IO.File]::WriteAllText("$data\settings.json", '{}')
 $null = [Proxy]::Use('127.0.0.1:9'); $was = Get-Proxy
 $null = Start-Quietly "$app\unins000.exe"; $null = Wait-Until { -not (Test-Path -LiteralPath $app) }
 Confirm-That 'uninstalling after a crash puts the proxy setting back' ($was -eq '1 127.0.0.1:9' -and (Get-Proxy) -like '0*' -and -not (Test-Path -LiteralPath "$data\restore.json"))
-Confirm-That 'uninstalling keeps the settings folder' (Test-Path -LiteralPath $data)
+Confirm-That 'uninstalling keeps the settings but not the speed test program' ((Test-Path -LiteralPath "$data\settings.json") -and -not (Test-Path -LiteralPath "$data\speedtest"))
 
 if ($script:bad) { "$script:bad failed"; Get-Content dist\setup.log -Tail 40 -ErrorAction SilentlyContinue; exit 1 }
 'All passed'
